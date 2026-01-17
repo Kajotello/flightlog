@@ -3,6 +3,7 @@ from geoalchemy2 import Geography
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy import Integer, String, ForeignKey
 from sqlalchemy.types import UserDefinedType
+from datetime import date
 
 
 class Base(DeclarativeBase):
@@ -98,6 +99,7 @@ class Country(Base):
 
     airports: Mapped[List["Airport"]] = relationship(back_populates="country")
     firs: Mapped[List["FIR"]] = relationship(back_populates='country')
+    planes_registered: Mapped[List["Plane"]] = relationship(back_populates='registration_country')
 
 
 class FIR(Base):
@@ -115,4 +117,26 @@ class FIR(Base):
     country: Mapped["Country"] = relationship(back_populates='firs')
 
 
+class PlaneTypes(Base):
+    __tablename__ = "plane_types"
+    id: Mapped[int] = mapped_column(primary_key=True)
 
+    name: Mapped[str]
+    iata_code: Mapped[Optional[str]]
+    icao_code: Mapped[Optional[str]]
+
+    planes: Mapped[List["Plane"]] = relationship(back_populates='plane_types')
+
+
+class Plane(Base):
+    __tablename__ = "planes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    registration: Mapped[str]
+    introduction_date: Mapped[Optional[date]]
+
+    plane_type_id: Mapped[int] = mapped_column(ForeignKey("plane_types.id"))
+    registration_country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
+
+    plane_type: Mapped["PlaneTypes"] = relationship(back_populates='planes')
+    registration_country: Mapped["Country"] = relationship(back_populates='planes_registered')
