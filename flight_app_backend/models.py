@@ -1,0 +1,118 @@
+from typing import List, Optional
+from geoalchemy2 import Geography
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy.types import UserDefinedType
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class TGeogPoint(UserDefinedType):
+    def get_col_spec(self, **kw):
+        return "TGEOGPOINT"
+ 
+
+class TFloat(UserDefinedType):
+    def get_col_spec(self, **kw):
+        return "TFLOAT"
+
+
+class Flight(Base):
+    __tablename__ = "flights"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    callsign: Mapped[str]
+    trajectory: Mapped[TGeogPoint] = mapped_column(TGeogPoint)
+    ground_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
+    vertical_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
+    track_reported: Mapped[TFloat] = mapped_column(TFloat)
+
+    departure_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
+    arrival_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
+
+    departure_runway: Mapped["Runway"] = relationship(foreign_keys=[departure_runway_id], back_populates="departed_flights")
+    arrival_runway: Mapped["Runway"] = relationship(foreign_keys=[arrival_runway_id], back_populates="arrived_flights")
+    
+    @property
+    def trajectory_serialized(self):
+        """Serialize trajectory for API response"""
+        if self.trajectory is None:
+            return None
+        # TGeogPoint is stored as string, return as-is for now
+        # The frontend will parse it
+        return str(self.trajectory)
+
+
+class Airport(Base):
+    __tablename__ = "airports"
+    id: Mapped[int] = mapped_column(primary_key=True) 
+    name: Mapped[str]
+    coordinates: Mapped[Geography] = mapped_column(Geography("POINT", srid=4326, spatial_index=False))
+    continent: Mapped[str] = mapped_column(String(10))
+    iso_country: Mapped[str] = mapped_column(String(2), ForeignKey("countries.iso_code_2")) 
+    iso_region: Mapped[str] = mapped_column(String(10)) 
+    municipality: Mapped[str]
+    icao_code: Mapped[str] = mapped_column(String(4))
+    iata_code: Mapped[str] = mapped_column(String(3))
+    wikipedia_link: Mapped[Optional[str]]
+    keywords: Mapped[Optional[str]]
+
+    country: Mapped["Country"] = relationship(back_populates="airports")
+    runways: Mapped[List["Runway"]] = relationship(back_populates="airport")
+
+
+class Runway(Base):
+    __tablename__ = "runways"
+    id: Mapped[int] = mapped_column(primary_key=True) 
+    length: Mapped[float]
+    width: Mapped[float]
+    surface: Mapped[str]
+    is_lighted: Mapped[bool]
+    
+    le_ident: Mapped[str]
+    le_coordinates: Mapped[Geography] = mapped_column(Geography("POINT", srid=4326, spatial_index=False))
+    le_heading: Mapped[float]
+    le_displaced_threshold: Mapped[Optional[float]]
+
+    he_ident: Mapped[str]
+    he_coordinates: Mapped[Geography] = mapped_column(Geography("POINT", srid=4326, spatial_index=False))
+    he_heading: Mapped[float]
+    he_displaced_threshold: Mapped[Optional[float]]
+
+    airport_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
+
+    airport: Mapped["Airport"] = relationship(back_populates="runways")
+    departed_flights: Mapped[List["Flight"]] = relationship(foreign_keys=[Flight.departure_runway_id], back_populates="departure_runway")
+    arrived_flights: Mapped[List["Flight"]] = relationship(foreign_keys=[Flight.arrival_runway_id], back_populates="arrival_runway")
+
+
+class Country(Base):
+    __tablename__ = "countries"
+    id: Mapped[int] = mapped_column(primary_key=True) 
+    name: Mapped[str]
+    area: Mapped[Geography] = mapped_column(Geography("MULTIPOLYGON", srid=4326, spatial_index=False))
+    area_simplified: Mapped[Optional[Geography]] = mapped_column(Geography("MULTIPOLYGON", srid=4326, spatial_index=False))
+    iso_code_2: Mapped[str] = mapped_column(String(2), index=True, unique=True)
+    iso_code_3: Mapped[str] = mapped_column(String(3), index=True, unique=True)
+
+    airports: Mapped[List["Airport"]] = relationship(back_populates="country")
+    firs: Mapped[List["FIR"]] = relationship(back_populates='country')
+
+
+class FIR(Base):
+    __tablename__ = 'firs'
+    id: Mapped[int] = mapped_column(primary_key=True) 
+
+    area: Mapped[Geography] = mapped_column(Geography("MULTIPOLYGON", srid=4326, spatial_index=False))
+    icao_code: Mapped[str] = mapped_column(String(4))
+    name: Mapped[str]
+    lower_boundary: Mapped[int]
+    upper_boundary: Mapped[int]
+    
+    country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
+
+    country: Mapped["Country"] = relationship(back_populates='firs')
+
+
+

@@ -1,0 +1,14 @@
+services:
+  db:
+    image: mobilitydb/mobilitydb
+    container_name: mobilitydb
+    ports:
+      - "25432:5432"
+    environment:
+      - POSTGRES_PASSWORD=mysecretpassword
+      - POSTGRES_DB=mobilitydb
+    volumes:
+      - mobilitydb_data:/var/lib/postgresql/data
+
+volumes:
+  mobilitydb_data:
