@@ -31,9 +31,13 @@ class Flight(Base):
 
     departure_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
     arrival_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
+    plane_id: Mapped[int] = mapped_column(ForeignKey("planes.id"))
+    airline_id: Mapped[int] = mapped_column(ForeignKey("airlines.id"))
 
     departure_runway: Mapped["Runway"] = relationship(foreign_keys=[departure_runway_id], back_populates="departed_flights")
     arrival_runway: Mapped["Runway"] = relationship(foreign_keys=[arrival_runway_id], back_populates="arrived_flights")
+    plane: Mapped["Plane"] = relationship(back_populates="flights")
+    airline: Mapped["Airline"] = relationship(back_populates="flights")
     
     @property
     def trajectory_serialized(self):
@@ -98,6 +102,7 @@ class Country(Base):
     iso_code_3: Mapped[str] = mapped_column(String(3), index=True, unique=True)
 
     airports: Mapped[List["Airport"]] = relationship(back_populates="country")
+    airlines: Mapped[List["Airline"]] = relationship(back_populates="country")
     firs: Mapped[List["FIR"]] = relationship(back_populates='country')
     planes_registered: Mapped[List["Plane"]] = relationship(back_populates='registration_country')
 
@@ -140,3 +145,17 @@ class Plane(Base):
 
     plane_type: Mapped["PlaneTypes"] = relationship(back_populates='planes')
     registration_country: Mapped["Country"] = relationship(back_populates='planes_registered')
+    flights: Mapped[List["Flight"]] = relationship(back_populates='plane')
+
+
+class Airline(Base):
+    __tablename__ = "airlines"
+
+    full_name: Mapped[str]
+    common_name: Mapped[str] 
+    iata_code: Mapped[str]
+    icao_code: Mapped[str]
+
+    country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
+    country: Mapped["Country"] = relationship(back_populates='airlines')
+    flights: Mapped[List["Flight"]] = relationship(back_populates='airline') 
