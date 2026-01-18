@@ -246,3 +246,26 @@ class CountryWithFIRS(Country):
 class CountryWithGeometry(Country):
     model_config = ConfigDict(from_attributes=True)
     area_simplified: Optional[GeoJSON]
+
+
+class PlaneType(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    iata_code: str | None
+    icao_code: str | None
+
+
+class Airline(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str | None
+    common_name: str | None
+    callsign: str | None
+
+    iata_code: str | None
+    icao_code: str | None
+
+    # country: Country

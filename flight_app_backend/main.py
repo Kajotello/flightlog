@@ -232,3 +232,25 @@ def get_country_iso_code(iso_code: str, db: Session = Depends(get_db)):
     else:
         raise HTTPException(status_code=404, details='ISO country code should have length of 2 or 3')
     return result.scalar_one()
+
+
+# GET plane types
+@app.get("/plane-types/", response_model=List[schemas.PlaneType])
+def get_all_plane_types(db: Session = Depends(get_db)):
+
+    result = db.execute(
+        select(models.PlaneTypes)
+    )
+
+    return result.scalars().all()
+
+
+# GET airlines
+@app.get("/airlines/", response_model=List[schemas.Airline])
+def get_all_airlines(db: Session = Depends(get_db)):
+
+    result = db.execute(
+        select(models.Airline)
+    )
+
+    return result.scalars().all()

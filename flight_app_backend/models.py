@@ -23,7 +23,7 @@ class TFloat(UserDefinedType):
 class Flight(Base):
     __tablename__ = "flights"
     id: Mapped[int] = mapped_column(primary_key=True)
-    number: Mapped[int]
+    number: Mapped[Optional[str]]
     callsign: Mapped[str]
     trajectory: Mapped[TGeogPoint] = mapped_column(TGeogPoint)
     ground_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
@@ -32,8 +32,8 @@ class Flight(Base):
 
     departure_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
     arrival_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
-    plane_id: Mapped[int] = mapped_column(ForeignKey("planes.id"))
-    airline_id: Mapped[int] = mapped_column(ForeignKey("airlines.id"))
+    plane_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"))
+    airline_id: Mapped[Optional[int]] = mapped_column(ForeignKey("airlines.id"))
 
     departure_runway: Mapped["Runway"] = relationship(foreign_keys=[departure_runway_id], back_populates="departed_flights")
     arrival_runway: Mapped["Runway"] = relationship(foreign_keys=[arrival_runway_id], back_populates="arrived_flights")
@@ -131,7 +131,7 @@ class PlaneTypes(Base):
     iata_code: Mapped[Optional[str]]
     icao_code: Mapped[Optional[str]]
 
-    planes: Mapped[List["Plane"]] = relationship(back_populates='plane_types')
+    planes: Mapped[List["Plane"]] = relationship(back_populates='plane_type')
 
 
 class Plane(Base):
@@ -151,11 +151,14 @@ class Plane(Base):
 
 class Airline(Base):
     __tablename__ = "airlines"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
 
     full_name: Mapped[str]
-    common_name: Mapped[str] 
-    iata_code: Mapped[str]
-    icao_code: Mapped[str]
+    common_name: Mapped[str]
+    callsign: Mapped[Optional[str]] 
+    iata_code: Mapped[Optional[str]]
+    icao_code: Mapped[Optional[str]]
 
     country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
     country: Mapped["Country"] = relationship(back_populates='airlines')
