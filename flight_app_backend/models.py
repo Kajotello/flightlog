@@ -23,6 +23,7 @@ class TFloat(UserDefinedType):
 class Flight(Base):
     __tablename__ = "flights"
     id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[int]
     callsign: Mapped[str]
     trajectory: Mapped[TGeogPoint] = mapped_column(TGeogPoint)
     ground_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
