@@ -42,14 +42,18 @@ export default function FlightsList() {
     return flights.filter(
       (flight) =>
         flight.flightNumber.toLowerCase().includes(query) ||
-        flight.origin.IATAcode.toLowerCase().includes(query) ||
-        flight.origin.ICAOcode.toLowerCase().includes(query) ||
-        flight.origin.city.toLowerCase().includes(query) ||
-        flight.destination.IATAcode.toLowerCase().includes(query) ||
-        flight.destination.ICAOcode.toLowerCase().includes(query) ||
-        flight.destination.city.toLowerCase().includes(query) ||
-        flight.airline?.toLowerCase().includes(query) ||
-        flight.aircraft?.toLowerCase().includes(query) ||
+        flight.origin.airport.IATAcode.toLowerCase().includes(query) ||
+        flight.origin.airport.ICAOcode.toLowerCase().includes(query) ||
+        flight.origin.airport.city.toLowerCase().includes(query) ||
+        flight.destination.airport.IATAcode.toLowerCase().includes(query) ||
+        flight.destination.airport.ICAOcode.toLowerCase().includes(query) ||
+        flight.destination.airport.city.toLowerCase().includes(query) ||
+        flight.airline.name.toLowerCase().includes(query) ||
+        flight.airline.IATACode.toLowerCase().includes(query) ||
+        flight.airline.ICAOCode.toLowerCase().includes(query) ||
+        flight.aircraft.typeName.toLowerCase().includes(query) ||
+        flight.aircraft.IATATypeCode.toLowerCase().includes(query) ||
+        flight.aircraft.ICAOTypeCode.toLowerCase().includes(query) ||
         flight.departureTime?.toDateString().includes(query)
     );
   }, [flights, searchQuery]);
@@ -104,7 +108,9 @@ export default function FlightsList() {
                 <TableCell>Destination</TableCell>
                 <TableCell>Distance</TableCell>
                 <TableCell>Airline</TableCell>
-                <TableCell>Aircraft</TableCell>
+                <TableCell>Aircraft Type</TableCell>
+                <TableCell>Aircraft Registration</TableCell>
+                <TableCell>Aircraft Age (during Flight)</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -119,29 +125,31 @@ export default function FlightsList() {
               ) : (
                 filteredFlights.map((flight) => (
                   <TableRow
-                    key={flight.backendId}
+                    key={flight.id}
                     hover
                     sx={{ cursor: 'pointer' }}
-                    onClick={() => navigate(`/flight/${flight.backendId}`)}
+                    onClick={() => navigate(`/flight/${flight.id}`)}
                   >
                     <TableCell>
-                      {flight.departureTime?.toLocaleDateString()}
+                      {flight.departureTime?.toLocaleDateString('pl-PL')}
                     </TableCell>
                     <TableCell>
                       <Chip label={flight.flightNumber} size="small" />
                     </TableCell>
                     <TableCell>
-                      {flight.origin.IATAcode} → {flight.destination.IATAcode}
+                      {flight.origin.airport.IATAcode} → {flight.destination.airport.IATAcode}
                     </TableCell>
                     <TableCell>
-                      {flight.origin.city} ({flight.origin.IATAcode})
+                      {flight.origin.airport.city} ({flight.origin.airport.IATAcode})
                     </TableCell>
                     <TableCell>
-                      {flight.destination.city} ({flight.destination.IATAcode})
+                      {flight.destination.airport.city} ({flight.destination.airport.IATAcode})
                     </TableCell>
                     <TableCell>{Math.round(flight.distance / 1000)} km</TableCell>
-                    <TableCell>{flight.airline || 'N/A'}</TableCell>
-                    <TableCell>{flight.aircraft || 'N/A'}</TableCell>
+                    <TableCell>{flight.airline.name || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft.typeName || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft.registartion || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft.ageDuringFlightInYears || 'N/A'}</TableCell>
                   </TableRow>
                 ))
               )}

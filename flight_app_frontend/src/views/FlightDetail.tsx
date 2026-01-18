@@ -5,8 +5,8 @@ import { ArrowBack } from '@mui/icons-material';
 import { useFlightStore } from '../store/flightStore';
 import FlightMap from '../components/map/FlightMap';
 import TelemetryChart from '../components/flight/TelemetryChart';
-import FlightTimeline from '../components/flight/FlightTimeline';
-import EnvironmentalImpact from '../components/flight/EnvironmentalImpact';
+import { getFlagEmoji } from '../utils/flagEmoji';
+import StatisticCards from '../components/flight/StatisticCards';
 import Breadcrumbs from '../components/layout/Breadcrumbs';
 
 export default function FlightDetail() {
@@ -60,10 +60,10 @@ export default function FlightDetail() {
       </Box>
       
       <Typography variant="h4" gutterBottom>
-        {selectedFlight.flightNumber}: {selectedFlight.origin.IATAcode} → {selectedFlight.destination.IATAcode}
+        {selectedFlight.flightNumber}: {selectedFlight.origin.airport.IATAcode} → {selectedFlight.destination.airport.IATAcode}
       </Typography>
       <Typography variant="subtitle1" color="text.secondary" gutterBottom>
-        {selectedFlight.departureTime?.toLocaleDateString()} • {Math.round(selectedFlight.distance / 1000)} km • {Math.trunc(selectedFlight.duration / 3600)}:{Math.trunc((selectedFlight.duration % 3600) / 60)} • {selectedFlight.aircraft || 'N/A'}
+        {selectedFlight.departureTime?.toLocaleDateString('pl-PL')} • {selectedFlight.airline.name} {getFlagEmoji(selectedFlight.airline.registartionCountryISO2)}
       </Typography>
 
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3, mt: 2 }}>
@@ -82,7 +82,7 @@ export default function FlightDetail() {
 
         {/* Environmental Impact */}
         <Box sx={{ flex: { xs: '1', md: '1' } }}>
-          {/* <EnvironmentalImpact flight={flight} /> */}
+          <StatisticCards flight={selectedFlight} />
         </Box>
       </Box>
 

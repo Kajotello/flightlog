@@ -11,7 +11,8 @@ export interface TrajectoryPoint {
 export interface BackendFlightBasic {
   id: number;
   callsign: string;
-  trajectory: string; 
+  number: string;
+  trajectory: string;
   
   length: number;
   duration: number;
@@ -20,6 +21,9 @@ export interface BackendFlightBasic {
 
   departure_runway: BackendRunwayWithAirport;
   arrival_runway: BackendRunwayWithAirport;
+
+  plane: BackendPlane;
+  airline: BackendAirline;
 }
 
 export interface BackendFlightWithData extends BackendFlightBasic {
@@ -28,6 +32,39 @@ export interface BackendFlightWithData extends BackendFlightBasic {
   track_reported: string;
   altitude: string;
 }
+
+export interface BackendAirline {
+  id: number;
+  full_name: string;
+  common_name: string;
+  callsign: string;
+  iata_code: string;
+  icao_code: string;
+  country: BackendCountry
+}
+
+export interface BackendPlaneType {
+  id: number;
+  name: string;
+  iata_code: string;
+  icao_code: string;
+}
+
+export interface BackendPlane {
+  id: number;
+  registration: string;
+  introduction_date: Date;
+  plane_type: BackendPlaneType;
+  registration_country: BackendCountry;
+}
+
+export interface BackendCountry {
+  id: number;
+  name: string;
+  iso_code_2: string;
+  iso_code_3: string;
+}
+
 
 export interface BackendRunwayWithAirport {
   id: number;

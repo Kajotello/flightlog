@@ -18,7 +18,7 @@ interface RecentFlightsTableProps {
 
 export default function RecentFlightsTable({ flights }: RecentFlightsTableProps) {
   const navigate = useNavigate();
-  const recentFlights = flights.slice(0, 5);
+  const recentFlights = flights.sort((a, b) => b.arrivalTime.getTime() - a.arrivalTime.getTime()).slice(0, 5);
 
   if (recentFlights.length === 0) {
     return (
@@ -45,13 +45,13 @@ export default function RecentFlightsTable({ flights }: RecentFlightsTableProps)
         <TableBody>
           {recentFlights.map((flight) => (
             <TableRow
-              key={flight.backendId}
+              key={flight.id}
               hover
               sx={{ cursor: 'pointer' }}
-              onClick={() => navigate(`/flight/${flight.backendId}`)}
+              onClick={() => navigate(`/flight/${flight.id}`)}
             >
               <TableCell>
-                {flight.departureTime.toLocaleDateString()}
+                {flight.departureTime.toLocaleDateString('pl-PL')}
               </TableCell>
               <TableCell>
                 <Chip label={flight.flightNumber} size="small" />
@@ -61,24 +61,24 @@ export default function RecentFlightsTable({ flights }: RecentFlightsTableProps)
                   style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/airport/${flight.origin.IATAcode}`);
+                    navigate(`/airport/${flight.origin.airport.IATAcode}`);
                   }}
                 >
-                  {flight.origin.IATAcode}
+                  {flight.origin.airport.IATAcode}
                 </span>
                 {' → '}
                 <span
                   style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/airport/${flight.destination.IATAcode}`);
+                    navigate(`/airport/${flight.destination.airport.IATAcode}`);
                   }}
                 >
-                  {flight.destination.IATAcode}
+                  {flight.destination.airport.IATAcode}
                 </span>
               </TableCell>
               <TableCell>{Math.round(flight.distance / 1000)} km</TableCell>
-              <TableCell>{flight.airline || 'N/A'}</TableCell>
+              <TableCell>{flight.airline.ICAOCode || 'N/A'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -9,16 +9,16 @@ export interface Airport {
 }
 
 export interface Flight {
-  id: string;
+  id: number;
   flightNumber: string;
-  origin: Airport;
-  destination: Airport;
+  origin: Runway;
+  destination: Runway;
   distance: number;
   duration: number;
   trajectory: string
-  airline?: string;
+  aircraft: Plane;
+  airline: Airline;
 
-  aircraft?: string;
   departureTime?: Date;
   arrivalTime?: Date;
 
@@ -28,8 +28,44 @@ export interface Flight {
   verticalSpeed?: string;
   track?: string;
   altitude?: string;
-  backendId?: number; // Store backend ID for API calls
 }
+
+export interface Plane {
+  id:  number;
+  registartion: string;
+  registartionCountryName: string;
+  registartionCountryISO2: string;
+  ageDuringFlightInYears: number;
+  typeName: string;
+  IATATypeCode: string;
+  ICAOTypeCode: string;
+}
+
+export interface Airline {
+  id: number;
+  name: string;
+  IATACode: string;
+  ICAOCode: string;
+  registartionCountryName: string;
+  registartionCountryISO2: string;
+}
+
+export interface Runway {
+  id: number;
+  airport: Airport;
+  length: number;
+  width: number;
+  surface: string;
+  leIdent: string;
+  leCoordinates: { lat: number; lng: number } | null;
+  leHeading: number;
+  leDisplacedThreshold: number | null;
+  heIdent: string;
+  heCoordinates: { lat: number; lng: number } | null;
+  heHeading: number;
+  heDisplacedThreshold: number | null;
+}
+
 
 export interface User {
   id: string;

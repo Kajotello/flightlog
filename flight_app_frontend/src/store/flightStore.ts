@@ -11,7 +11,7 @@ interface FlightStore {
   isLoading: boolean;
   error: string | null;
   addFlight: (flight: Flight) => void;
-  removeFlight: (id: string) => void;
+  removeFlight: (id: number) => void;
   setUser: (user: User | null) => void;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
@@ -80,7 +80,6 @@ export const useFlightStore = create<FlightStore>((set, get) => ({
     try {
       const backendFlight = await fetchFlightById(id);
       const frontendFlight = mapBackendFlightToFrontendDetailed(backendFlight, 0);
-      console.log(frontendFlight)
       set({ selectedFlight: frontendFlight, isLoading: false });
     } catch (error) {
       console.error('Failed to fetch flights:', error);

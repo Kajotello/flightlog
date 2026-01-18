@@ -11,8 +11,8 @@ export default function StatsCards({ flights }: StatsCardsProps) {
   
   const uniqueCountries = new Set<string>();
   flights.forEach(flight => {
-    if (flight.origin.country) uniqueCountries.add(flight.origin.country);
-    if (flight.destination.country) uniqueCountries.add(flight.destination.country);
+    if (flight.origin.airport.country) uniqueCountries.add(flight.origin.airport.country);
+    if (flight.destination.airport.country) uniqueCountries.add(flight.destination.airport.country);
   });
 
   return (

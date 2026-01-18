@@ -1,11 +1,19 @@
-import type { Flight, Airport } from '../types';
-import type { BackendAirport, BackendFlightBasic, BackendFlightWithData } from './api';
-import { getMockAirline, getMockAircraft } from './mockData';
+import type { Flight, Airport, Runway, Airline, Plane } from '../types';
+import type { BackendAirline, BackendAirport, BackendFlightBasic, BackendFlightWithData, BackendPlane, BackendRunwayWithAirport } from './api';
 import wellknown from 'wellknown';
 
 /**
  * Convert backend airport to frontend airport format
  */
+
+function getDecimalYears(date1: Date, date2: Date) {
+  const diffInMs = Math.abs(date2.getTime() - date1.getTime());
+  const msInYear = 1000 * 60 * 60 * 24 * 365.25; 
+  
+  return diffInMs / msInYear;
+}
+
+
 export function mapBackendAirportToFrontend(backendAirport: BackendAirport): Airport {
   const coords = backendAirport.coordinates;
   return {
@@ -18,6 +26,53 @@ export function mapBackendAirportToFrontend(backendAirport: BackendAirport): Air
     country: backendAirport.iso_country,
   };
 }
+
+export function mapBackendRunwayToFrontend(backendRunway: BackendRunwayWithAirport): Runway {
+  const airport = mapBackendAirportToFrontend(backendRunway.airport)
+
+  return {
+    id: backendRunway.id,
+    airport: airport,
+    length: backendRunway.length,
+    width: backendRunway.width,
+    surface: backendRunway.surface,
+    leIdent: backendRunway.le_ident,
+    leCoordinates: backendRunway.le_coordinates,
+    leHeading: backendRunway.le_heading,
+    leDisplacedThreshold: backendRunway.le_displaced_threshold,
+    heIdent: backendRunway.he_ident,
+    heCoordinates: backendRunway.he_coordinates,
+    heHeading: backendRunway.he_heading,
+    heDisplacedThreshold: backendRunway.he_displaced_threshold,
+  }
+}
+
+export function mapBackendAirlineToFrontend(backendAirline: BackendAirline): Airline {
+  return {
+    id: backendAirline.id,
+    name: backendAirline.full_name,
+    IATACode: backendAirline.iata_code,
+    ICAOCode: backendAirline.icao_code,
+    registartionCountryName: backendAirline.country.name,
+    registartionCountryISO2: backendAirline.country.iso_code_2
+  }
+}
+
+export function mapBackendPlaneToFrontend(backendPlane: BackendPlane, flightDate: Date): Plane {
+  const ageOfPlane = Number(getDecimalYears(new Date(backendPlane.introduction_date), flightDate).toFixed(2))
+
+  return {
+    id: backendPlane.id,
+    registartion: backendPlane.registration,
+    typeName: backendPlane.plane_type.name,
+    IATATypeCode: backendPlane.plane_type.iata_code,
+    ICAOTypeCode: backendPlane.plane_type.icao_code,
+    registartionCountryName: backendPlane.registration_country.name,
+    registartionCountryISO2: backendPlane.registration_country.iso_code_2,
+    ageDuringFlightInYears: ageOfPlane 
+  }
+}
+
 
 /**
  * Parse trajectory from backend - handles various formats including time-series data
@@ -45,56 +100,56 @@ function parseTrajectory(trajectory: any): [number, number][] {
  * Convert backend flight to frontend flight format
  */
 export function mapBackendFlightToFrontendBasic(backendFlight: BackendFlightBasic, index?: number): Flight {
-  const origin = mapBackendAirportToFrontend(backendFlight.departure_runway.airport);
-  const destination = mapBackendAirportToFrontend(backendFlight.arrival_runway.airport);
-  let trajectory = parseTrajectory(backendFlight.trajectory);
-  
-  // Use callsign as flight number, or generate one
-  const flightNumber = backendFlight.callsign || `FLIGHT-${index || 0}`;
+  const flightNumber = backendFlight.number || `FLIGHT-${index || 0}`;
   const startDate = new Date(backendFlight.start_time)
   const endDate = new Date(backendFlight.end_time)
 
+  const originRunway = mapBackendRunwayToFrontend(backendFlight.departure_runway);
+  const destinationRunway = mapBackendRunwayToFrontend(backendFlight.arrival_runway);
+  const airline = mapBackendAirlineToFrontend(backendFlight.airline)
+  const aircraft = mapBackendPlaneToFrontend(backendFlight.plane, startDate)
+  let trajectory = parseTrajectory(backendFlight.trajectory);
 
   return {
-    id: `flight-${backendFlight.callsign}-${index || Date.now()}`,
+    id: backendFlight.id,
     flightNumber,
-    origin,
-    destination,
+    origin: originRunway,
+    destination: destinationRunway,
     distance: backendFlight.length,
     duration: backendFlight.duration,
     trajectory: trajectory,
-    airline: getMockAirline(backendFlight.callsign), // Mock data
-    aircraft: getMockAircraft(backendFlight.callsign), // Mock data
+    airline: airline,
+    aircraft: aircraft,
     departureTime: startDate,
     arrivalTime: endDate,
     callsign: backendFlight.callsign,
-    backendId: backendFlight.id
   };
 }
 
 
 export function mapBackendFlightToFrontendDetailed(backendFlight: BackendFlightWithData, index?: number): Flight {
-  const origin = mapBackendAirportToFrontend(backendFlight.departure_runway.airport);
-  const destination = mapBackendAirportToFrontend(backendFlight.arrival_runway.airport);
-  let trajectory = parseTrajectory(backendFlight.trajectory);
-  
-  // Use callsign as flight number, or generate one
-  const flightNumber = backendFlight.callsign || `FLIGHT-${index || 0}`;
+  const flightNumber = backendFlight.number || `FLIGHT-${index || 0}`;
   const startDate = new Date(backendFlight.start_time)
   const endDate = new Date(backendFlight.end_time)
 
+  const originRunway = mapBackendRunwayToFrontend(backendFlight.departure_runway);
+  const destinationRunway = mapBackendRunwayToFrontend(backendFlight.arrival_runway);
+  const airline = mapBackendAirlineToFrontend(backendFlight.airline)
+  const aircraft = mapBackendPlaneToFrontend(backendFlight.plane, startDate)
+  let trajectory = parseTrajectory(backendFlight.trajectory);
+
 
   return {
-    id: `flight-${backendFlight.callsign}-${index || Date.now()}`,
+    id: backendFlight.id,
     flightNumber,
-    origin,
-    destination,
+    origin: originRunway,
+    destination: destinationRunway,
     distance: backendFlight.length,
     duration: backendFlight.duration,
     altitude: backendFlight.altitude,
     trajectory: trajectory,
-    airline: getMockAirline(backendFlight.callsign), // Mock data
-    aircraft: getMockAircraft(backendFlight.callsign), // Mock data
+    airline: airline,
+    aircraft: aircraft,
     departureTime: startDate,
     arrivalTime: endDate,
     callsign: backendFlight.callsign,
