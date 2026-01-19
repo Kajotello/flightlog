@@ -37,13 +37,13 @@ export default function AppBar({ darkMode, onToggleDarkMode }: AppBarProps) {
         >
           Flights
         </Button>
-        <Button
+        {/* <Button
           color="inherit"
           onClick={() => navigate('/airports')}
           sx={{ mr: 1, opacity: location.pathname === '/airports' ? 1 : 0.8 }}
         >
           Airports
-        </Button>
+        </Button> */}
         <Box sx={{ flexGrow: 1 }} />
         {user && (
           <Typography variant="body2" sx={{ mr: 2 }}>
