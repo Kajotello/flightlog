@@ -1,12 +1,14 @@
 from typing import List
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session, selectinload, joinedload
-from sqlalchemy import text, select, or_, and_, func
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import text, select, or_, and_, func, column
 import models, schemas, database
 import json
 from shapely import wkb
 from shapely.geometry import Point
+from datetime import timedelta
+from geopy.distance import great_circle
 
 app = FastAPI(lifespan=database.lifespan)
 
@@ -74,18 +76,63 @@ def get_flight(flight_id: int, db: Session = Depends(get_db)):
         func.st_astext(func.trajectory(models.Flight.trajectory)).label("points_data"),
         func.length(models.Flight.trajectory).label("length"),
         func.duration(models.Flight.trajectory).label("duration"),
-        func.getZ(models.Flight.trajectory).label("altitude"),
+        func.astext(func.tsample(func.getZ(models.Flight.trajectory), text("'10 seconds'::interval"))).label("altitude"),
+        func.astext(func.tsample(models.Flight.ground_speed_reported, text("'10 seconds'::interval"))).label("ground_speed"),
+        func.astext(func.tsample(models.Flight.vertical_speed_reported, text("'10 seconds'::interval"))).label("vertical_speed"),
         func.startTimestamp(models.Flight.trajectory).label("start_time"),
         func.endTimestamp(models.Flight.trajectory).label("end_time"))
     ).where(models.Flight.id == flight_id)
     result = db.execute(stmt).one()
-    flight_obj, points_data, length, duration, altitude, start_time, end_time = result
+
+    # get country flown over
+    sql = text("""
+            SELECT 
+                c.id,
+                c.name,
+                c.iso_code_2,
+                c.iso_code_3,
+                lower(p) AS entry_time,
+                upper(p) AS exit_time
+            FROM 
+                flights f, 
+                countries c,
+                LATERAL unnest(spans(getTime(atGeometry(f.trajectory::tgeompoint, c.area_simplified::geometry)))) AS p
+            WHERE f.trajectory::tgeompoint && stbox(c.area_simplified::geometry) AND f.id=:id ORDER BY entry_time;
+        """)
+    results = db.execute(sql, {"id": flight_id}).fetchall()
+    structures_res = list()
+    for (country_id, country_name, iso_code2, iso_code3, start, end) in results:
+        if structures_res and start - structures_res[-1]['end'] < timedelta(seconds=5):
+            if structures_res[-1]['country']['id'] == country_id:
+                structures_res[-1]['country']['end'] = end
+                continue
+            else:
+                start = structures_res[-1]['end'] 
+        
+        
+        structures_res.append(
+            {
+                'start': start,
+                'end': end,
+                'country': {
+                    'id': country_id, 
+                    'name': country_name,
+                    'iso_code_2': iso_code2,
+                    'iso_code_3': iso_code3
+                }
+            }
+        )
+
+    flight_obj, points_data, length, duration, altitude, ground_speed, vertical_speed, start_time, end_time = result
     flight_obj.trajectory = points_data 
     flight_obj.length = length
     flight_obj.duration = duration.seconds
+    flight_obj.ground_spped_reported = ground_speed
+    flight_obj.vertical_speed_reported = vertical_speed
     flight_obj.start_time = start_time
     flight_obj.end_time = end_time
     flight_obj.altitude = altitude
+    flight_obj.countries_flown = structures_res
         
     return flight_obj
 

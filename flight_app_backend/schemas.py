@@ -162,12 +162,18 @@ class Flight(BaseModel):
     plane: Plane
     airline: Airline
 
+class RegionData(BaseModel):
+    start: datetime
+    end: datetime
+    country: Country
+
 
 class FlightWithData(Flight):
     ground_speed_reported: str
     vertical_speed_reported: str
     track_reported: str
     altitude: str
+    countries_flown: List[RegionData]
 
 
 class Airport(AirportBase):
