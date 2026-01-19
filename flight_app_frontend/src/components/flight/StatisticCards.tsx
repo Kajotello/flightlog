@@ -2,12 +2,18 @@ import { Paper, Typography, Box, IconButton, Tooltip } from '@mui/material';
 import type { Flight } from '../../types';
 import { getFlagEmoji } from '../../utils/flagEmoji';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import * as turf from '@turf/turf';
 
 interface StatisticCardsProps {
   flight: Flight;
 }
 
 export default function StatisticCards({ flight }: StatisticCardsProps) {
+  const from = turf.point([flight.origin.airport.lng,flight.origin.airport.lat]); // Note: Turf uses [lon, lat]
+  const to = turf.point([flight.destination.airport.lng,flight.destination.airport.lat]);
+  
+  const distance = Math.round(turf.distance(from, to));
+  console.log(distance);
 
   return (
     <>
@@ -21,7 +27,7 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Flight Exact Distance 
           </Typography>
           <Typography variant="h4" color="primary">
-            {Math.round(flight.distance / 1000)} KM
+            {Math.round(flight.distance / 1000)} km
           </Typography>
         </Box>
         <Box sx={{flexDirection: 'column', display: 'flex'}}>
@@ -29,7 +35,7 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Flight Orthodrome  Distance  
           </Typography>
           <Typography variant="h4" color="primary">
-            {Math.round(flight.distance / 1000)} KM
+            {distance} km
           </Typography>
         </Box>
       </Box>
@@ -47,7 +53,7 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Average Speed
           </Typography>
           <Typography variant="h4" color="primary">
-            850 km/h
+            {Math.round( (flight.distance/1000) / (flight.duration / 3600))} km/h 
           </Typography>
         </Box>
       </Box>
@@ -82,6 +88,16 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
           </Typography>
           <Typography variant="h4" color="primary">
             {flight.aircraft.ageDuringFlightInYears}
+          </Typography>
+        </Box>
+      </Box>
+      <Box sx={{ mt: 1.5, flexDirection: 'row', display: 'flex' }}>
+        <Box sx={{flexDirection: 'column', display: 'flex'}}>
+          <Typography variant="body1" color="text.secondary">
+            Aircraft Type
+          </Typography>
+          <Typography variant="h4" color="primary">
+            {flight.aircraft.typeName}
           </Typography>
         </Box>
       </Box>

@@ -76,9 +76,9 @@ def get_flight(flight_id: int, db: Session = Depends(get_db)):
         func.st_astext(func.trajectory(models.Flight.trajectory)).label("points_data"),
         func.length(models.Flight.trajectory).label("length"),
         func.duration(models.Flight.trajectory).label("duration"),
-        func.astext(func.tsample(func.getZ(models.Flight.trajectory), text("'10 seconds'::interval"))).label("altitude"),
-        func.astext(func.tsample(models.Flight.ground_speed_reported, text("'10 seconds'::interval"))).label("ground_speed"),
-        func.astext(func.tsample(models.Flight.vertical_speed_reported, text("'10 seconds'::interval"))).label("vertical_speed"),
+        func.astext(func.tsample(func.getZ(models.Flight.trajectory), text("'5 seconds'::interval"))).label("altitude"),
+        func.astext(func.tsample(models.Flight.ground_speed_reported, text("'5 seconds'::interval"))).label("ground_speed"),
+        func.astext(func.tsample(models.Flight.vertical_speed_reported, text("'5 seconds'::interval"))).label("vertical_speed"),
         func.startTimestamp(models.Flight.trajectory).label("start_time"),
         func.endTimestamp(models.Flight.trajectory).label("end_time"))
     ).where(models.Flight.id == flight_id)
@@ -127,7 +127,7 @@ def get_flight(flight_id: int, db: Session = Depends(get_db)):
     flight_obj.trajectory = points_data 
     flight_obj.length = length
     flight_obj.duration = duration.seconds
-    flight_obj.ground_spped_reported = ground_speed
+    flight_obj.ground_speed_reported = ground_speed
     flight_obj.vertical_speed_reported = vertical_speed
     flight_obj.start_time = start_time
     flight_obj.end_time = end_time

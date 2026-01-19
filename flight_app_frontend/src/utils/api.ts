@@ -30,6 +30,7 @@ export interface BackendFlightWithData extends BackendFlightBasic {
   ground_speed_reported: string;
   vertical_speed_reported: string;
   track_reported: string;
+  countries_flown: [{start: string, end: string, country: BackendCountry}]
   altitude: string;
 }
 

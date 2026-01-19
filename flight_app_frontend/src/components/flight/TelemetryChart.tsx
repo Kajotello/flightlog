@@ -8,9 +8,12 @@ import {
   Legend,
   ResponsiveContainer,
   ReferenceLine,
+  ReferenceArea, 
+  Label
 } from 'recharts';
 import { Paper, Typography } from '@mui/material';
 import type { Flight } from '../../types';
+import { getFlagEmoji } from '../../utils/flagEmoji';
 
 
 interface TelemetryChartProps {
@@ -19,13 +22,12 @@ interface TelemetryChartProps {
   onTimeIndexChange?: (index: number) => void;
 }
 
+
 export default function TelemetryChart({
   flight,
   selectedTimeIndex,
   onTimeIndexChange,
 }: TelemetryChartProps) {
-  // Check if telemetry data exists and is valid
-  console.log(flight, selectedTimeIndex)
 
   const mergeTelemetry = (rawSpeedStr, rawAltStr) => {
     const dataMap = new Map();
@@ -70,8 +72,31 @@ export default function TelemetryChart({
       </Paper>
     );
   }
-
- 
+  console.log(data[0].timeMs)
+  console.log(flight.countriesFlown[0].start.getTime())
+  
+  const colorPallete: [string]= [
+    'rgba(31, 119, 180, 0.3)',
+    'rgba(255, 127, 14, 0.3)',
+    'rgba(44, 160, 44, 0.3)',
+    'rgba(214, 39, 40, 0.3)',
+    'rgba(148, 103, 189, 0.3)',
+    'rgba(140, 86, 75, 0.3)',
+    'rgba(227, 119, 194, 0.3)',
+    'rgba(127, 127, 127, 0.3)',
+    'rgba(188, 189, 34, 0.3)',
+    'rgba(23, 190, 207, 0.3)',
+    'rgba(174, 199, 232, 0.3)',
+    'rgba(255, 187, 120, 0.3)',
+    'rgba(152, 223, 138, 0.3)',
+    'rgba(255, 152, 150, 0.3)',
+    'rgba(197, 176, 213, 0.3)',
+    'rgba(196, 156, 148, 0.3)',
+    'rgba(247, 182, 210, 0.3)',
+    'rgba(199, 199, 199, 0.3)',
+    'rgba(219, 219, 141, 0.3)',
+    'rgba(158, 218, 229, 0.3)',
+  ]
 
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
@@ -97,7 +122,26 @@ export default function TelemetryChart({
             tickFormatter={(unixTime) => new Date(unixTime).toLocaleTimeString()}
             scale="time"
           />
-          <YAxis yAxisId="left" label={{ value: 'Altitude (ft)', angle: -90, position: 'insideLeft' }} />
+            {flight.countriesFlown.map((seg, i) => (
+              <ReferenceArea
+                key={i}
+                x1={Math.max(seg.start.getTime(), data[0].timeMs)}
+                x2={Math.min(seg.end.getTime(), data[data.length-1].timeMs)}
+                yAxisId="left"
+                fill={colorPallete[i]}
+                strokeOpacity={0.3}
+                
+              >
+                <Label 
+                  value={seg.countryName + " " + getFlagEmoji(seg.countryISOCode)} 
+                  position="insideTop" 
+                  fill="#666" 
+                  fontSize={12} 
+                  offset={10}
+                />
+              </ReferenceArea>
+            ))}
+          <YAxis domain={[0, dataMax => (dataMax + 5000)]} yAxisId="left" label={{ value: 'Altitude (ft)', angle: -90, position: 'insideLeft' }} />
           <YAxis yAxisId="right" orientation="right" label={{ value: 'Speed (kts)', angle: 90, position: 'insideRight' }} />
           <Tooltip />
           <Legend />

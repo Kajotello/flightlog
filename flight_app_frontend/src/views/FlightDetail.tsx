@@ -94,11 +94,6 @@ export default function FlightDetail() {
           onTimeIndexChange={setSelectedTimeIndex}
         />
       </Box>
-
-      {/* Timeline
-      <Box sx={{ mt: 3 }}>
-        <FlightTimeline flight={flight} />
-      </Box> */}
     </Container>
   );
 }

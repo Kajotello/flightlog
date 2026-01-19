@@ -28,6 +28,14 @@ export interface Flight {
   verticalSpeed?: string;
   track?: string;
   altitude?: string;
+  countriesFlown: [RegionData]
+}
+
+export interface RegionData {
+  start: Date;
+  end: Date;
+  countryName: string;
+  countryISOCode: string;
 }
 
 export interface Plane {

@@ -156,7 +156,8 @@ export function mapBackendFlightToFrontendDetailed(backendFlight: BackendFlightW
     groundSpeed: backendFlight.ground_speed_reported,
     verticalSpeed: backendFlight.vertical_speed_reported,
     track: backendFlight.track_reported,
-    backendId: backendFlight.id
+    backendId: backendFlight.id,
+    countriesFlown: backendFlight.countries_flown.map((country) => {return {start: new Date(country.start), end: new Date(country.end), countryISOCode: country.country.iso_code_2, countryName: country.country.name}})
   };
 }
 
