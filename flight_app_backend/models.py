@@ -1,9 +1,9 @@
 from typing import List, Optional
 from geoalchemy2 import Geography
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy import Integer, String, ForeignKey, DateTime
 from sqlalchemy.types import UserDefinedType
-from datetime import date
+from datetime import date, datetime
 
 
 class Base(DeclarativeBase):
@@ -25,29 +25,57 @@ class Flight(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     number: Mapped[Optional[str]]
     callsign: Mapped[str]
-    trajectory: Mapped[TGeogPoint] = mapped_column(TGeogPoint)
-    ground_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
-    vertical_speed_reported: Mapped[TFloat] = mapped_column(TFloat)
-    track_reported: Mapped[TFloat] = mapped_column(TFloat)
 
-    departure_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
-    arrival_runway_id: Mapped[int] = mapped_column(ForeignKey("runways.id"))
-    plane_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"))
-    airline_id: Mapped[Optional[int]] = mapped_column(ForeignKey("airlines.id"))
+    scheduled_departure: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    scheduled_arrival: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    start_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    end_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    departure_runway: Mapped["Runway"] = relationship(foreign_keys=[departure_runway_id], back_populates="departed_flights")
-    arrival_runway: Mapped["Runway"] = relationship(foreign_keys=[arrival_runway_id], back_populates="arrived_flights")
-    plane: Mapped["Plane"] = relationship(back_populates="flights")
-    airline: Mapped["Airline"] = relationship(back_populates="flights")
+    trajectory: Mapped[Optional[TGeogPoint]] = mapped_column(TGeogPoint, nullable=True)
+    ground_speed_reported: Mapped[Optional[TFloat]] = mapped_column(TFloat, nullable=True)
+    vertical_speed_reported: Mapped[Optional[TFloat]] = mapped_column(TFloat, nullable=True)
+    track_reported: Mapped[Optional[TFloat]] = mapped_column(TFloat, nullable=True)
+
+    departure_airport_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
+    arrival_airport_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
+    departure_runway_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runways.id"), nullable=True)
+    arrival_runway_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runways.id"), nullable=True)
+    plane_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
+    airline_id: Mapped[Optional[int]] = mapped_column(ForeignKey("airlines.id"), nullable=True)
+
+    departure_airport: Mapped["Airport"] = relationship(
+        foreign_keys=[departure_airport_id], back_populates="departed_flights"
+    )
+    arrival_airport: Mapped["Airport"] = relationship(
+        foreign_keys=[arrival_airport_id], back_populates="arrived_flights"
+    )
+    departure_runway: Mapped[Optional["Runway"]] = relationship(
+        foreign_keys=[departure_runway_id], back_populates="departed_flights"
+    )
+    arrival_runway: Mapped[Optional["Runway"]] = relationship(
+        foreign_keys=[arrival_runway_id], back_populates="arrived_flights"
+    )
+    plane: Mapped[Optional["Plane"]] = relationship(back_populates="flights")
+    airline: Mapped[Optional["Airline"]] = relationship(back_populates="flights")
     
     @property
     def trajectory_serialized(self):
         """Serialize trajectory for API response"""
         if self.trajectory is None:
             return None
-        # TGeogPoint is stored as string, return as-is for now
-        # The frontend will parse it
         return str(self.trajectory)
+
+    @property
+    def departure_delay_seconds(self) -> Optional[float]:
+        if self.start_time is None or self.scheduled_departure is None:
+            return None
+        return (self.start_time - self.scheduled_departure).total_seconds()
+
+    @property
+    def arrival_delay_seconds(self) -> Optional[float]:
+        if self.end_time is None or self.scheduled_arrival is None:
+            return None
+        return (self.end_time - self.scheduled_arrival).total_seconds()
 
 
 class Airport(Base):
@@ -66,6 +94,12 @@ class Airport(Base):
 
     country: Mapped["Country"] = relationship(back_populates="airports")
     runways: Mapped[List["Runway"]] = relationship(back_populates="airport")
+    departed_flights: Mapped[List["Flight"]] = relationship(
+        foreign_keys=[Flight.departure_airport_id], back_populates="departure_airport"
+    )
+    arrived_flights: Mapped[List["Flight"]] = relationship(
+        foreign_keys=[Flight.arrival_airport_id], back_populates="arrival_airport"
+    )
 
 
 class Runway(Base):
@@ -89,8 +123,12 @@ class Runway(Base):
     airport_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
 
     airport: Mapped["Airport"] = relationship(back_populates="runways")
-    departed_flights: Mapped[List["Flight"]] = relationship(foreign_keys=[Flight.departure_runway_id], back_populates="departure_runway")
-    arrived_flights: Mapped[List["Flight"]] = relationship(foreign_keys=[Flight.arrival_runway_id], back_populates="arrival_runway")
+    departed_flights: Mapped[List["Flight"]] = relationship(
+        foreign_keys=[Flight.departure_runway_id], back_populates="departure_runway"
+    )
+    arrived_flights: Mapped[List["Flight"]] = relationship(
+        foreign_keys=[Flight.arrival_runway_id], back_populates="arrival_runway"
+    )
 
 
 class Country(Base):

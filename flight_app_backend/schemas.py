@@ -37,13 +37,24 @@ GeoJSON = Annotated[dict, BeforeValidator(validate_spatial)]
 
 class FlightCreate(BaseModel):
     callsign: str
-    trajectory: str 
-    ground_speed_reported: str
-    vertical_speed_reported: str
-    track_reported: str
-    
-    departure_runway_id: int
-    arrival_runway_id: int
+    departure_airport_id: int
+    arrival_airport_id: int
+
+    number: str | None = None
+    departure_runway_id: int | None = None
+    arrival_runway_id: int | None = None
+    plane_id: int | None = None
+    airline_id: int | None = None
+
+    trajectory: str | None = None
+    ground_speed_reported: str | None = None
+    vertical_speed_reported: str | None = None
+    track_reported: str | None = None
+
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    scheduled_departure: datetime | None = None
+    scheduled_arrival: datetime | None = None
 
 
 class FIRBase(BaseModel):
@@ -134,11 +145,13 @@ class Runway(BaseModel):
 
 class AirportBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    id: int | None = None
     name: str
     coordinates: Optional[GeoPoint]
     iso_country: str
     icao_code: str
     iata_code: str
+    municipality: str | None = None
 
 
 class RunwayWithAirport(Runway):
@@ -161,18 +174,25 @@ class Flight(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     callsign: str
-    number: str
-    trajectory: str
+    number: str | None = None
+    trajectory: str | None = None
 
-    length: float
-    duration: float
-    start_time: datetime
-    end_time: datetime  
+    length: float | None = None
+    duration: float | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    scheduled_departure: datetime | None = None
+    scheduled_arrival: datetime | None = None
+    departure_delay_seconds: float | None = None
+    arrival_delay_seconds: float | None = None
 
-    departure_runway: RunwayWithAirport
-    arrival_runway: RunwayWithAirport
-    plane: Plane
-    airline: Airline
+    departure_airport: AirportBase
+    arrival_airport: AirportBase
+    departure_runway: RunwayWithAirport | None = None
+    arrival_runway: RunwayWithAirport | None = None
+    plane: Plane | None = None
+    airline: Airline | None = None
+
 
 class RegionData(BaseModel):
     start: datetime
@@ -181,11 +201,11 @@ class RegionData(BaseModel):
 
 
 class FlightWithData(Flight):
-    ground_speed_reported: str
-    vertical_speed_reported: str
-    track_reported: str
-    altitude: str
-    countries_flown: List[RegionData]
+    ground_speed_reported: str | None = None
+    vertical_speed_reported: str | None = None
+    track_reported: str | None = None
+    altitude: str | None = None
+    countries_flown: List[RegionData] = []
 
 
 class Airport(AirportBase):
