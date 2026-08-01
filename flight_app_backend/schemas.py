@@ -79,6 +79,13 @@ class CountryWithGeometry(Country):
     area_simplified: Optional[GeoJSON]
 
 
+class AircraftManufacturer(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
 class PlaneType(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,6 +93,9 @@ class PlaneType(BaseModel):
     name: str
     iata_code: str | None
     icao_code: str | None
+    type: str | None = None
+    family: str | None = None
+    manufacturer: AircraftManufacturer | None = None
 
 
 class Airline(BaseModel):
@@ -138,11 +148,13 @@ class RunwayWithAirport(Runway):
 
 
 class Plane(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     registration: str
     introduction_date: date | None
     plane_type: PlaneType
-    registration_country: Country
+    registration_country: Country | None = None
 
 
 class Flight(BaseModel):

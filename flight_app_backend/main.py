@@ -286,7 +286,7 @@ def get_country_iso_code(iso_code: str, db: Session = Depends(get_db)):
 def get_all_plane_types(db: Session = Depends(get_db)):
 
     result = db.execute(
-        select(models.PlaneTypes)
+        select(models.PlaneTypes).options(selectinload(models.PlaneTypes.manufacturer))
     )
 
     return result.scalars().all()

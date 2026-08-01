@@ -1,6 +1,6 @@
 services:
   db:
-    image: mobilitydb/mobilitydb
+    image: mobilitydb/mobilitydb:17-3.5-1.2
     container_name: mobilitydb
     ports:
       - "25432:5432"

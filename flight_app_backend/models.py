@@ -123,6 +123,15 @@ class FIR(Base):
     country: Mapped["Country"] = relationship(back_populates='firs')
 
 
+class AircraftManufacturer(Base):
+    __tablename__ = "aircraft_manufacturers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    name: Mapped[str] = mapped_column(unique=True)
+
+    plane_types: Mapped[List["PlaneTypes"]] = relationship(back_populates="manufacturer")
+
+
 class PlaneTypes(Base):
     __tablename__ = "plane_types"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -130,7 +139,14 @@ class PlaneTypes(Base):
     name: Mapped[str]
     iata_code: Mapped[Optional[str]]
     icao_code: Mapped[Optional[str]]
+    type: Mapped[Optional[str]]
+    family: Mapped[Optional[str]]
 
+    manufacturer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("aircraft_manufacturers.id"), nullable=True
+    )
+
+    manufacturer: Mapped[Optional["AircraftManufacturer"]] = relationship(back_populates="plane_types")
     planes: Mapped[List["Plane"]] = relationship(back_populates='plane_type')
 
 
@@ -138,14 +154,16 @@ class Plane(Base):
     __tablename__ = "planes"
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    registration: Mapped[str]
+    registration: Mapped[str] = mapped_column(unique=True)
     introduction_date: Mapped[Optional[date]]
 
     plane_type_id: Mapped[int] = mapped_column(ForeignKey("plane_types.id"))
-    registration_country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
+    registration_country_iso_code: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("countries.iso_code_2"), nullable=True
+    )
 
     plane_type: Mapped["PlaneTypes"] = relationship(back_populates='planes')
-    registration_country: Mapped["Country"] = relationship(back_populates='planes_registered')
+    registration_country: Mapped[Optional["Country"]] = relationship(back_populates='planes_registered')
     flights: Mapped[List["Flight"]] = relationship(back_populates='plane')
 
 

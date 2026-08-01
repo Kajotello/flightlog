@@ -26,8 +26,9 @@ def upgrade() -> None:
     op.alter_column('countries', 'area',
                existing_type=geoalchemy2.types.Geography(geometry_type='MULTIPOLYGON', srid=4326, dimension=2, from_text='ST_GeogFromText', name='geography', nullable=False, _spatial_index_reflected=True),
                nullable=True)
-    op.drop_index(op.f('idx_countries_area_gist'), table_name='countries', postgresql_using='gist')
-    op.drop_index(op.f('idx_flights_trajectory_gist'), table_name='flights', postgresql_using='gist')
+    # Indexes may not exist on a fresh DB (first migration used spatial_index=False).
+    op.execute('DROP INDEX IF EXISTS idx_countries_area_gist')
+    op.execute('DROP INDEX IF EXISTS idx_flights_trajectory_gist')
     # ### end Alembic commands ###
 
 
