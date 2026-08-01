@@ -41,7 +41,7 @@ class Flight(Base):
     departure_runway_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runways.id"), nullable=True)
     arrival_runway_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runways.id"), nullable=True)
     plane_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planes.id"), nullable=True)
-    airline_id: Mapped[Optional[int]] = mapped_column(ForeignKey("airlines.id"), nullable=True)
+    airline_id: Mapped[int] = mapped_column(ForeignKey("airlines.id"))
 
     departure_airport: Mapped["Airport"] = relationship(
         foreign_keys=[departure_airport_id], back_populates="departed_flights"
@@ -56,8 +56,18 @@ class Flight(Base):
         foreign_keys=[arrival_runway_id], back_populates="arrived_flights"
     )
     plane: Mapped[Optional["Plane"]] = relationship(back_populates="flights")
-    airline: Mapped[Optional["Airline"]] = relationship(back_populates="flights")
-    
+    airline: Mapped["Airline"] = relationship(back_populates="flights")
+    country_segments: Mapped[List["FlightCountrySegment"]] = relationship(
+        back_populates="flight",
+        cascade="all, delete-orphan",
+        order_by="FlightCountrySegment.entry_time",
+    )
+    fir_segments: Mapped[List["FlightFirSegment"]] = relationship(
+        back_populates="flight",
+        cascade="all, delete-orphan",
+        order_by="FlightFirSegment.entry_time",
+    )
+
     @property
     def trajectory_serialized(self):
         """Serialize trajectory for API response"""
@@ -144,6 +154,7 @@ class Country(Base):
     airlines: Mapped[List["Airline"]] = relationship(back_populates="country")
     firs: Mapped[List["FIR"]] = relationship(back_populates='country')
     planes_registered: Mapped[List["Plane"]] = relationship(back_populates='registration_country')
+    flight_segments: Mapped[List["FlightCountrySegment"]] = relationship(back_populates="country")
 
 
 class FIR(Base):
@@ -159,6 +170,41 @@ class FIR(Base):
     country_iso_code: Mapped[str] = mapped_column(ForeignKey("countries.iso_code_2"))
 
     country: Mapped["Country"] = relationship(back_populates='firs')
+    flight_segments: Mapped[List["FlightFirSegment"]] = relationship(back_populates="fir")
+
+
+class FlightCountrySegment(Base):
+    __tablename__ = "flight_country_segments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id", ondelete="CASCADE"), index=True)
+    country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"), index=True)
+    entry_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    exit_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    flight: Mapped["Flight"] = relationship(back_populates="country_segments")
+    country: Mapped["Country"] = relationship(back_populates="flight_segments")
+
+    @property
+    def duration_seconds(self) -> float:
+        return (self.exit_time - self.entry_time).total_seconds()
+
+
+class FlightFirSegment(Base):
+    __tablename__ = "flight_fir_segments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id", ondelete="CASCADE"), index=True)
+    fir_id: Mapped[int] = mapped_column(ForeignKey("firs.id"), index=True)
+    entry_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    exit_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    flight: Mapped["Flight"] = relationship(back_populates="fir_segments")
+    fir: Mapped["FIR"] = relationship(back_populates="flight_segments")
+
+    @property
+    def duration_seconds(self) -> float:
+        return (self.exit_time - self.entry_time).total_seconds()
 
 
 class AircraftManufacturer(Base):

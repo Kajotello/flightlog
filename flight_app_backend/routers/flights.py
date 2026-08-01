@@ -1,5 +1,4 @@
 from typing import List
-from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
@@ -7,6 +6,7 @@ from sqlalchemy import text, select, func
 
 import models, schemas
 from deps import get_db
+from services.flight_airspace import recompute_flight_airspace
 
 router = APIRouter(prefix="/flights", tags=["flights"])
 
@@ -76,6 +76,8 @@ def get_flight_by_id(flight_id: int, db: Session = Depends(get_db)):
         selectinload(models.Flight.plane).selectinload(models.Plane.plane_type).selectinload(models.PlaneTypes.manufacturer),
         selectinload(models.Flight.plane).selectinload(models.Plane.registration_country),
         selectinload(models.Flight.airline).selectinload(models.Airline.country),
+        selectinload(models.Flight.country_segments).selectinload(models.FlightCountrySegment.country),
+        selectinload(models.Flight.fir_segments).selectinload(models.FlightFirSegment.fir),
     )
 
     flight_obj = db.execute(
@@ -84,7 +86,6 @@ def get_flight_by_id(flight_id: int, db: Session = Depends(get_db)):
     if flight_obj is None:
         raise HTTPException(status_code=404, detail="Flight not found")
 
-    structures_res = []
     if flight_obj.trajectory is not None:
         result = db.execute(
             select(
@@ -110,42 +111,6 @@ def get_flight_by_id(flight_id: int, db: Session = Depends(get_db)):
             flight_obj.start_time = traj_start
         if flight_obj.end_time is None:
             flight_obj.end_time = traj_end
-
-        sql = text("""
-            SELECT 
-                c.id,
-                c.name,
-                c.iso_code_2,
-                c.iso_code_3,
-                lower(p) AS entry_time,
-                upper(p) AS exit_time
-            FROM 
-                flights f, 
-                countries c,
-                LATERAL unnest(spans(getTime(atGeometry(f.trajectory::tgeompoint, c.area_simplified::geometry)))) AS p
-            WHERE f.trajectory::tgeompoint && stbox(c.area_simplified::geometry) AND f.id=:id ORDER BY entry_time;
-        """)
-        results = db.execute(sql, {"id": flight_id}).fetchall()
-        for (country_id, country_name, iso_code2, iso_code3, start, end) in results:
-            if structures_res and start - structures_res[-1]['end'] < timedelta(seconds=5):
-                if structures_res[-1]['country']['id'] == country_id:
-                    structures_res[-1]['end'] = end
-                    continue
-                else:
-                    start = structures_res[-1]['end']
-
-            structures_res.append(
-                {
-                    'start': start,
-                    'end': end,
-                    'country': {
-                        'id': country_id,
-                        'name': country_name,
-                        'iso_code_2': iso_code2,
-                        'iso_code_3': iso_code3
-                    }
-                }
-            )
     else:
         flight_obj.trajectory = None
         flight_obj.length = None
@@ -155,7 +120,24 @@ def get_flight_by_id(flight_id: int, db: Session = Depends(get_db)):
         else:
             flight_obj.duration = None
 
-    flight_obj.countries_flown = structures_res
+    flight_obj.countries_flown = [
+        {
+            "start": segment.entry_time,
+            "end": segment.exit_time,
+            "duration_seconds": segment.duration_seconds,
+            "country": segment.country,
+        }
+        for segment in flight_obj.country_segments
+    ]
+    flight_obj.firs_flown = [
+        {
+            "start": segment.entry_time,
+            "end": segment.exit_time,
+            "duration_seconds": segment.duration_seconds,
+            "fir": segment.fir,
+        }
+        for segment in flight_obj.fir_segments
+    ]
     return flight_obj
 
 
@@ -172,12 +154,31 @@ def _validate_runway_airport(db: Session, runway_id: int | None, airport_id: int
         )
 
 
+def _fill_times_from_trajectory(db: Session, flight: models.Flight) -> None:
+    if flight.trajectory is None:
+        return
+    if flight.start_time is not None and flight.end_time is not None:
+        return
+    traj_start, traj_end = db.execute(
+        select(
+            func.startTimestamp(models.Flight.trajectory),
+            func.endTimestamp(models.Flight.trajectory),
+        ).where(models.Flight.id == flight.id)
+    ).one()
+    if flight.start_time is None:
+        flight.start_time = traj_start
+    if flight.end_time is None:
+        flight.end_time = traj_end
+
+
 @router.post("/add")
 def create_flight(flight_data: schemas.FlightCreate, db: Session = Depends(get_db)):
     if db.get(models.Airport, flight_data.departure_airport_id) is None:
         raise HTTPException(status_code=400, detail="Departure airport not found")
     if db.get(models.Airport, flight_data.arrival_airport_id) is None:
         raise HTTPException(status_code=400, detail="Arrival airport not found")
+    if db.get(models.Airline, flight_data.airline_id) is None:
+        raise HTTPException(status_code=400, detail="Airline not found")
 
     _validate_runway_airport(
         db, flight_data.departure_runway_id, flight_data.departure_airport_id, "Departure"
@@ -208,23 +209,46 @@ def create_flight(flight_data: schemas.FlightCreate, db: Session = Depends(get_d
     try:
         db.add(new_flight)
         db.flush()
-
-        if new_flight.trajectory is not None and (
-            new_flight.start_time is None or new_flight.end_time is None
-        ):
-            traj_start, traj_end = db.execute(
-                select(
-                    func.startTimestamp(models.Flight.trajectory),
-                    func.endTimestamp(models.Flight.trajectory),
-                ).where(models.Flight.id == new_flight.id)
-            ).one()
-            if new_flight.start_time is None:
-                new_flight.start_time = traj_start
-            if new_flight.end_time is None:
-                new_flight.end_time = traj_end
-
+        _fill_times_from_trajectory(db, new_flight)
+        if new_flight.trajectory is not None:
+            recompute_flight_airspace(db, new_flight.id)
         db.commit()
         db.refresh(new_flight)
+        return {'response': 'OK'}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
+
+
+@router.put("/{flight_id}/trajectory")
+def upload_flight_trajectory(
+    flight_id: int,
+    trajectory_data: schemas.FlightTrajectoryUpdate,
+    db: Session = Depends(get_db),
+):
+    flight = db.get(models.Flight, flight_id)
+    if flight is None:
+        raise HTTPException(status_code=404, detail="Flight not found")
+
+    flight.trajectory = trajectory_data.trajectory
+    if trajectory_data.ground_speed_reported is not None:
+        flight.ground_speed_reported = trajectory_data.ground_speed_reported
+    if trajectory_data.vertical_speed_reported is not None:
+        flight.vertical_speed_reported = trajectory_data.vertical_speed_reported
+    if trajectory_data.track_reported is not None:
+        flight.track_reported = trajectory_data.track_reported
+    if trajectory_data.start_time is not None:
+        flight.start_time = trajectory_data.start_time
+    if trajectory_data.end_time is not None:
+        flight.end_time = trajectory_data.end_time
+
+    try:
+        db.flush()
+        _fill_times_from_trajectory(db, flight)
+        recompute_flight_airspace(db, flight.id)
+        db.commit()
         return {'response': 'OK'}
     except HTTPException:
         raise

@@ -39,12 +39,12 @@ class FlightCreate(BaseModel):
     callsign: str
     departure_airport_id: int
     arrival_airport_id: int
+    airline_id: int
 
     number: str | None = None
     departure_runway_id: int | None = None
     arrival_runway_id: int | None = None
     plane_id: int | None = None
-    airline_id: int | None = None
 
     trajectory: str | None = None
     ground_speed_reported: str | None = None
@@ -55,6 +55,15 @@ class FlightCreate(BaseModel):
     end_time: datetime | None = None
     scheduled_departure: datetime | None = None
     scheduled_arrival: datetime | None = None
+
+
+class FlightTrajectoryUpdate(BaseModel):
+    trajectory: str
+    ground_speed_reported: str | None = None
+    vertical_speed_reported: str | None = None
+    track_reported: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
 
 
 class FIRBase(BaseModel):
@@ -191,13 +200,21 @@ class Flight(BaseModel):
     departure_runway: RunwayWithAirport | None = None
     arrival_runway: RunwayWithAirport | None = None
     plane: Plane | None = None
-    airline: Airline | None = None
+    airline: Airline
 
 
 class RegionData(BaseModel):
     start: datetime
     end: datetime
+    duration_seconds: float
     country: Country
+
+
+class FirRegionData(BaseModel):
+    start: datetime
+    end: datetime
+    duration_seconds: float
+    fir: FIRBase
 
 
 class FlightWithData(Flight):
@@ -206,6 +223,7 @@ class FlightWithData(Flight):
     track_reported: str | None = None
     altitude: str | None = None
     countries_flown: List[RegionData] = []
+    firs_flown: List[FirRegionData] = []
 
 
 class Airport(AirportBase):
