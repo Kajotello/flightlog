@@ -11,27 +11,33 @@ export interface TrajectoryPoint {
 export interface BackendFlightBasic {
   id: number;
   callsign: string;
-  number: string;
-  trajectory: string;
+  number: string | null;
+  trajectory: string | null;
   
-  length: number;
-  duration: number;
-  start_time: Date;
-  end_time: Date;
+  length: number | null;
+  duration: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  scheduled_departure: string | null;
+  scheduled_arrival: string | null;
+  departure_delay_seconds: number | null;
+  arrival_delay_seconds: number | null;
 
-  departure_runway: BackendRunwayWithAirport;
-  arrival_runway: BackendRunwayWithAirport;
+  departure_airport: BackendAirport;
+  arrival_airport: BackendAirport;
+  departure_runway: BackendRunwayWithAirport | null;
+  arrival_runway: BackendRunwayWithAirport | null;
 
-  plane: BackendPlane;
-  airline: BackendAirline;
+  plane: BackendPlane | null;
+  airline: BackendAirline | null;
 }
 
 export interface BackendFlightWithData extends BackendFlightBasic {
-  ground_speed_reported: string;
-  vertical_speed_reported: string;
-  track_reported: string;
-  countries_flown: [{start: string, end: string, country: BackendCountry}]
-  altitude: string;
+  ground_speed_reported: string | null;
+  vertical_speed_reported: string | null;
+  track_reported: string | null;
+  countries_flown: {start: string, end: string, country: BackendCountry}[];
+  altitude: string | null;
 }
 
 export interface BackendAirline {
@@ -54,9 +60,9 @@ export interface BackendPlaneType {
 export interface BackendPlane {
   id: number;
   registration: string;
-  introduction_date: Date;
+  introduction_date: string | null;
   plane_type: BackendPlaneType;
-  registration_country: BackendCountry;
+  registration_country: BackendCountry | null;
 }
 
 export interface BackendCountry {
@@ -117,12 +123,21 @@ export interface BackendAirport {
 
 export interface FlightCreateRequest {
   callsign: string;
-  trajectory: string;
-  ground_speed_reported: string;
-  vertical_speed_reported: string;
-  track_reported: string;
-  departure_runway_id: number;
-  arrival_runway_id: number;
+  departure_airport_id: number;
+  arrival_airport_id: number;
+  number?: string | null;
+  departure_runway_id?: number | null;
+  arrival_runway_id?: number | null;
+  plane_id?: number | null;
+  airline_id?: number | null;
+  trajectory?: string | null;
+  ground_speed_reported?: string | null;
+  vertical_speed_reported?: string | null;
+  track_reported?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  scheduled_departure?: string | null;
+  scheduled_arrival?: string | null;
 }
 
 // API functions

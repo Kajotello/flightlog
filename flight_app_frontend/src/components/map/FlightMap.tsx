@@ -55,16 +55,16 @@ export default function FlightMap({
 
   const getMapCenter = (): [number, number] => {
     if (selectedFlight) {
-      const midLat = (selectedFlight.origin.airport.lat + selectedFlight.destination.airport.lat) / 2;
-      const midLng = (selectedFlight.origin.airport.lng + selectedFlight.destination.airport.lng) / 2;
+      const midLat = (selectedFlight.originAirport.lat + selectedFlight.destinationAirport.lat) / 2;
+      const midLng = (selectedFlight.originAirport.lng + selectedFlight.destinationAirport.lng) / 2;
       return [midLat, midLng];
     }
     if (selectedAirport) {
       return [selectedAirport.lat, selectedAirport.lng];
     }
     if (flights.length > 0) {
-      const allLats = flights.flatMap(f => [f.origin.airport.lat, f.destination.airport.lat]);
-      const allLngs = flights.flatMap(f => [f.origin.airport.lng, f.destination.airport.lng]);
+      const allLats = flights.flatMap(f => [f.originAirport.lat, f.destinationAirport.lat]);
+      const allLngs = flights.flatMap(f => [f.originAirport.lng, f.destinationAirport.lng]);
       const centerLat = (Math.max(...allLats) + Math.min(...allLats)) / 2;
       const centerLng = (Math.max(...allLngs) + Math.min(...allLngs)) / 2;
       return [centerLat, centerLng];
@@ -85,12 +85,12 @@ export default function FlightMap({
   // Get unique airports
   const airports = new Map<string, Airport>();
   flights.forEach(flight => {
-    airports.set(flight.origin.airport.IATAcode, flight.origin.airport);
-    airports.set(flight.destination.airport.IATAcode, flight.destination.airport);
+    airports.set(flight.originAirport.IATAcode, flight.originAirport);
+    airports.set(flight.destinationAirport.IATAcode, flight.destinationAirport);
   });
   if (selectedFlight) {
-    airports.set(selectedFlight.origin.airport.IATAcode, selectedFlight.origin.airport);
-    airports.set(selectedFlight.destination.airport.IATAcode, selectedFlight.destination.airport);
+    airports.set(selectedFlight.originAirport.IATAcode, selectedFlight.originAirport);
+    airports.set(selectedFlight.destinationAirport.IATAcode, selectedFlight.destinationAirport);
   }
   if (selectedAirport) {
     airports.set(selectedAirport.IATAcode, selectedAirport);
@@ -143,7 +143,7 @@ export default function FlightMap({
                 <div>
                   <strong>{flight.flightNumber}</strong>
                   <br />
-                  {flight.origin.airport.city} → {flight.destination.airport.city}
+                  {flight.originAirport.city} → {flight.destinationAirport.city}
                   <br />
                   {flight.departureTime?.toLocaleDateString()}
                   <br />

@@ -42,18 +42,18 @@ export default function FlightsList() {
     return flights.filter(
       (flight) =>
         flight.flightNumber.toLowerCase().includes(query) ||
-        flight.origin.airport.IATAcode.toLowerCase().includes(query) ||
-        flight.origin.airport.ICAOcode.toLowerCase().includes(query) ||
-        flight.origin.airport.city.toLowerCase().includes(query) ||
-        flight.destination.airport.IATAcode.toLowerCase().includes(query) ||
-        flight.destination.airport.ICAOcode.toLowerCase().includes(query) ||
-        flight.destination.airport.city.toLowerCase().includes(query) ||
-        flight.airline.name.toLowerCase().includes(query) ||
-        flight.airline.IATACode.toLowerCase().includes(query) ||
-        flight.airline.ICAOCode.toLowerCase().includes(query) ||
-        flight.aircraft.typeName.toLowerCase().includes(query) ||
-        flight.aircraft.IATATypeCode.toLowerCase().includes(query) ||
-        flight.aircraft.ICAOTypeCode.toLowerCase().includes(query) ||
+        flight.originAirport.IATAcode.toLowerCase().includes(query) ||
+        flight.originAirport.ICAOcode.toLowerCase().includes(query) ||
+        flight.originAirport.city.toLowerCase().includes(query) ||
+        flight.destinationAirport.IATAcode.toLowerCase().includes(query) ||
+        flight.destinationAirport.ICAOcode.toLowerCase().includes(query) ||
+        flight.destinationAirport.city.toLowerCase().includes(query) ||
+        flight.airline?.name.toLowerCase().includes(query) ||
+        flight.airline?.IATACode.toLowerCase().includes(query) ||
+        flight.airline?.ICAOCode.toLowerCase().includes(query) ||
+        flight.aircraft?.typeName.toLowerCase().includes(query) ||
+        flight.aircraft?.IATATypeCode.toLowerCase().includes(query) ||
+        flight.aircraft?.ICAOTypeCode.toLowerCase().includes(query) ||
         flight.departureTime?.toDateString().includes(query)
     );
   }, [flights, searchQuery]);
@@ -137,19 +137,21 @@ export default function FlightsList() {
                       <Chip label={flight.flightNumber} size="small" />
                     </TableCell>
                     <TableCell>
-                      {flight.origin.airport.IATAcode} → {flight.destination.airport.IATAcode}
+                      {flight.originAirport.IATAcode} → {flight.destinationAirport.IATAcode}
                     </TableCell>
                     <TableCell>
-                      {flight.origin.airport.city} ({flight.origin.airport.IATAcode})
+                      {flight.originAirport.city} ({flight.originAirport.IATAcode})
                     </TableCell>
                     <TableCell>
-                      {flight.destination.airport.city} ({flight.destination.airport.IATAcode})
+                      {flight.destinationAirport.city} ({flight.destinationAirport.IATAcode})
                     </TableCell>
-                    <TableCell>{Math.round(flight.distance / 1000)} km</TableCell>
-                    <TableCell>{flight.airline.name || 'N/A'}</TableCell>
-                    <TableCell>{flight.aircraft.typeName || 'N/A'}</TableCell>
-                    <TableCell>{flight.aircraft.registartion || 'N/A'}</TableCell>
-                    <TableCell>{flight.aircraft.ageDuringFlightInYears || 'N/A'}</TableCell>
+                    <TableCell>
+                      {flight.distance != null ? `${Math.round(flight.distance / 1000)} km` : 'N/A'}
+                    </TableCell>
+                    <TableCell>{flight.airline?.name || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft?.typeName || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft?.registartion || 'N/A'}</TableCell>
+                    <TableCell>{flight.aircraft?.ageDuringFlightInYears ?? 'N/A'}</TableCell>
                   </TableRow>
                 ))
               )}

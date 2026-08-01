@@ -7,13 +7,13 @@ interface AirportStatsProps {
 }
 
 export default function AirportStats({ airport, flights }: AirportStatsProps) {
-  const departures = flights.filter((f) => f.origin.code === airport.code);
-  const arrivals = flights.filter((f) => f.destination.code === airport.code);
+  const departures = flights.filter((f) => f.originAirport.IATAcode === airport.IATAcode);
+  const arrivals = flights.filter((f) => f.destinationAirport.IATAcode === airport.IATAcode);
 
   // Top connections
   const connections = new Map<string, number>();
   departures.forEach((flight) => {
-    const dest = flight.destination.code;
+    const dest = flight.destinationAirport.IATAcode;
     connections.set(dest, (connections.get(dest) || 0) + 1);
   });
   const topConnections = Array.from(connections.entries())
@@ -23,8 +23,8 @@ export default function AirportStats({ airport, flights }: AirportStatsProps) {
   // Airlines breakdown
   const airlines = new Map<string, number>();
   [...departures, ...arrivals].forEach((flight) => {
-    if (flight.airline) {
-      airlines.set(flight.airline, (airlines.get(flight.airline) || 0) + 1);
+    if (flight.airline?.name) {
+      airlines.set(flight.airline.name, (airlines.get(flight.airline.name) || 0) + 1);
     }
   });
 

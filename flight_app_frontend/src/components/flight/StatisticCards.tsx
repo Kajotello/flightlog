@@ -9,11 +9,11 @@ interface StatisticCardsProps {
 }
 
 export default function StatisticCards({ flight }: StatisticCardsProps) {
-  const from = turf.point([flight.origin.airport.lng,flight.origin.airport.lat]); // Note: Turf uses [lon, lat]
-  const to = turf.point([flight.destination.airport.lng,flight.destination.airport.lat]);
-  
+  const from = turf.point([flight.originAirport.lng, flight.originAirport.lat]);
+  const to = turf.point([flight.destinationAirport.lng, flight.destinationAirport.lat]);
   const distance = Math.round(turf.distance(from, to));
-  console.log(distance);
+  const hasDistance = flight.distance != null;
+  const hasDuration = flight.duration != null && flight.duration > 0;
 
   return (
     <>
@@ -27,7 +27,7 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Flight Exact Distance 
           </Typography>
           <Typography variant="h4" color="primary">
-            {Math.round(flight.distance / 1000)} km
+            {hasDistance ? `${Math.round((flight.distance || 0) / 1000)} km` : 'N/A'}
           </Typography>
         </Box>
         <Box sx={{flexDirection: 'column', display: 'flex'}}>
@@ -45,7 +45,9 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Flight Time
           </Typography>
           <Typography variant="h4" color="primary">
-          {Math.trunc(flight.duration / 3600)} h {Math.trunc((flight.duration % 3600) / 60)} min 
+          {hasDuration
+            ? `${Math.trunc((flight.duration || 0) / 3600)} h ${Math.trunc(((flight.duration || 0) % 3600) / 60)} min`
+            : 'N/A'}
           </Typography>
         </Box>
         <Box sx={{flexDirection: 'column', display: 'flex'}}>
@@ -53,7 +55,9 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
             Average Speed
           </Typography>
           <Typography variant="h4" color="primary">
-            {Math.round( (flight.distance/1000) / (flight.duration / 3600))} km/h 
+            {hasDistance && hasDuration
+              ? `${Math.round(((flight.distance || 0) / 1000) / ((flight.duration || 1) / 3600))} km/h`
+              : 'N/A'}
           </Typography>
         </Box>
       </Box>
@@ -63,46 +67,55 @@ export default function StatisticCards({ flight }: StatisticCardsProps) {
         <Typography variant="h6" gutterBottom>
         Aircraft Data
         </Typography>
-        <Tooltip title={'Learn more about aircraft'} sx={{mt: -0.7, ml: 1}}>
-          <IconButton 
-            onClick={() => window.open(`https://www.planespotters.net/search?q=${flight.aircraft.registartion}`, "_blank")} 
-            color="primary" 
-            aria-label="view details"
-          >
-            <OpenInNewIcon />
-          </IconButton>
-        </Tooltip>
+        {flight.aircraft && (
+          <Tooltip title={'Learn more about aircraft'} sx={{mt: -0.7, ml: 1}}>
+            <IconButton 
+              onClick={() => window.open(`https://www.planespotters.net/search?q=${flight.aircraft!.registartion}`, "_blank")} 
+              color="primary" 
+              aria-label="view details"
+            >
+              <OpenInNewIcon />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
-      <Box sx={{ mt: 2, flexDirection: 'row', display: 'flex' }}>
-        <Box sx={{flexDirection: 'column', display: 'flex', mr: 8}}>
-          <Typography variant="body1" color="text.secondary">
-            Registration
-          </Typography>
-          <Typography variant="h4" color="primary">
-            {flight.aircraft.registartion} {getFlagEmoji(flight.aircraft.registartionCountryISO2)}
-          </Typography>
-        </Box>
-        <Box sx={{flexDirection: 'column', display: 'flex'}}>
-          <Typography variant="body1" color="text.secondary">
-            Age during flight (years)
-          </Typography>
-          <Typography variant="h4" color="primary">
-            {flight.aircraft.ageDuringFlightInYears}
-          </Typography>
-        </Box>
-      </Box>
-      <Box sx={{ mt: 1.5, flexDirection: 'row', display: 'flex' }}>
-        <Box sx={{flexDirection: 'column', display: 'flex'}}>
-          <Typography variant="body1" color="text.secondary">
-            Aircraft Type
-          </Typography>
-          <Typography variant="h4" color="primary">
-            {flight.aircraft.typeName}
-          </Typography>
-        </Box>
-      </Box>
+      {flight.aircraft ? (
+        <>
+          <Box sx={{ mt: 2, flexDirection: 'row', display: 'flex' }}>
+            <Box sx={{flexDirection: 'column', display: 'flex', mr: 8}}>
+              <Typography variant="body1" color="text.secondary">
+                Registration
+              </Typography>
+              <Typography variant="h4" color="primary">
+                {flight.aircraft.registartion} {getFlagEmoji(flight.aircraft.registartionCountryISO2)}
+              </Typography>
+            </Box>
+            <Box sx={{flexDirection: 'column', display: 'flex'}}>
+              <Typography variant="body1" color="text.secondary">
+                Age during flight (years)
+              </Typography>
+              <Typography variant="h4" color="primary">
+                {flight.aircraft.ageDuringFlightInYears}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ mt: 1.5, flexDirection: 'row', display: 'flex' }}>
+            <Box sx={{flexDirection: 'column', display: 'flex'}}>
+              <Typography variant="body1" color="text.secondary">
+                Aircraft Type
+              </Typography>
+              <Typography variant="h4" color="primary">
+                {flight.aircraft.typeName}
+              </Typography>
+            </Box>
+          </Box>
+        </>
+      ) : (
+        <Typography variant="body1" color="text.secondary" sx={{ mt: 2 }}>
+          Aircraft not specified
+        </Typography>
+      )}
     </Paper>
     </>
   );
 }
-

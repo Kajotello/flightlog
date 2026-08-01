@@ -2,21 +2,22 @@ import type { Flight, Airport, Runway, Airline, Plane } from '../types';
 import type { BackendAirline, BackendAirport, BackendFlightBasic, BackendFlightWithData, BackendPlane, BackendRunwayWithAirport } from './api';
 import wellknown from 'wellknown';
 
-/**
- * Convert backend airport to frontend airport format
- */
-
 function getDecimalYears(date1: Date, date2: Date) {
   const diffInMs = Math.abs(date2.getTime() - date1.getTime());
-  const msInYear = 1000 * 60 * 60 * 24 * 365.25; 
-  
+  const msInYear = 1000 * 60 * 60 * 24 * 365.25;
   return diffInMs / msInYear;
 }
 
+function parseOptionalDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 export function mapBackendAirportToFrontend(backendAirport: BackendAirport): Airport {
   const coords = backendAirport.coordinates;
   return {
+    id: backendAirport.id,
     IATAcode: backendAirport.iata_code,
     ICAOcode: backendAirport.icao_code,
     lat: coords?.lat || 0,
@@ -28,7 +29,7 @@ export function mapBackendAirportToFrontend(backendAirport: BackendAirport): Air
 }
 
 export function mapBackendRunwayToFrontend(backendRunway: BackendRunwayWithAirport): Runway {
-  const airport = mapBackendAirportToFrontend(backendRunway.airport)
+  const airport = mapBackendAirportToFrontend(backendRunway.airport);
 
   return {
     id: backendRunway.id,
@@ -44,7 +45,7 @@ export function mapBackendRunwayToFrontend(backendRunway: BackendRunwayWithAirpo
     heCoordinates: backendRunway.he_coordinates,
     heHeading: backendRunway.he_heading,
     heDisplacedThreshold: backendRunway.he_displaced_threshold,
-  }
+  };
 }
 
 export function mapBackendAirlineToFrontend(backendAirline: BackendAirline): Airline {
@@ -54,12 +55,18 @@ export function mapBackendAirlineToFrontend(backendAirline: BackendAirline): Air
     IATACode: backendAirline.iata_code,
     ICAOCode: backendAirline.icao_code,
     registartionCountryName: backendAirline.country.name,
-    registartionCountryISO2: backendAirline.country.iso_code_2
-  }
+    registartionCountryISO2: backendAirline.country.iso_code_2,
+  };
 }
 
-export function mapBackendPlaneToFrontend(backendPlane: BackendPlane, flightDate: Date): Plane {
-  const ageOfPlane = Number(getDecimalYears(new Date(backendPlane.introduction_date), flightDate).toFixed(2))
+export function mapBackendPlaneToFrontend(backendPlane: BackendPlane, flightDate: Date | null): Plane {
+  const introDate = backendPlane.introduction_date
+    ? new Date(backendPlane.introduction_date)
+    : null;
+  const ageOfPlane =
+    introDate && flightDate
+      ? Number(getDecimalYears(introDate, flightDate).toFixed(2))
+      : 0;
 
   return {
     id: backendPlane.id,
@@ -67,97 +74,75 @@ export function mapBackendPlaneToFrontend(backendPlane: BackendPlane, flightDate
     typeName: backendPlane.plane_type.name,
     IATATypeCode: backendPlane.plane_type.iata_code,
     ICAOTypeCode: backendPlane.plane_type.icao_code,
-    registartionCountryName: backendPlane.registration_country.name,
-    registartionCountryISO2: backendPlane.registration_country.iso_code_2,
-    ageDuringFlightInYears: ageOfPlane 
-  }
+    registartionCountryName: backendPlane.registration_country?.name || '',
+    registartionCountryISO2: backendPlane.registration_country?.iso_code_2 || '',
+    ageDuringFlightInYears: ageOfPlane,
+  };
 }
 
-
-/**
- * Parse trajectory from backend - handles various formats including time-series data
- * Returns array of [lat, lng] coordinates
- */
 function parseTrajectory(trajectory: any): [number, number][] {
   try {
-    
-    // If trajectory is null or undefined
     if (trajectory === null || trajectory === undefined) {
-      console.warn('Trajectory is null or undefined');
       return [];
     }
     const geojsonData = wellknown.parse(trajectory);
-    return geojsonData
-
+    return geojsonData as [number, number][];
   } catch (error) {
     console.error('Failed to parse trajectory:', trajectory, error);
     return [];
   }
 }
 
-
-/**
- * Convert backend flight to frontend flight format
- */
 export function mapBackendFlightToFrontendBasic(backendFlight: BackendFlightBasic, index?: number): Flight {
   const flightNumber = backendFlight.number || `FLIGHT-${index || 0}`;
-  const startDate = new Date(backendFlight.start_time)
-  const endDate = new Date(backendFlight.end_time)
-
-  const originRunway = mapBackendRunwayToFrontend(backendFlight.departure_runway);
-  const destinationRunway = mapBackendRunwayToFrontend(backendFlight.arrival_runway);
-  const airline = mapBackendAirlineToFrontend(backendFlight.airline)
-  const aircraft = mapBackendPlaneToFrontend(backendFlight.plane, startDate)
-  let trajectory = parseTrajectory(backendFlight.trajectory);
+  const startDate = parseOptionalDate(backendFlight.start_time);
+  const endDate = parseOptionalDate(backendFlight.end_time);
 
   return {
     id: backendFlight.id,
     flightNumber,
-    origin: originRunway,
-    destination: destinationRunway,
+    originAirport: mapBackendAirportToFrontend(backendFlight.departure_airport),
+    destinationAirport: mapBackendAirportToFrontend(backendFlight.arrival_airport),
+    origin: backendFlight.departure_runway
+      ? mapBackendRunwayToFrontend(backendFlight.departure_runway)
+      : undefined,
+    destination: backendFlight.arrival_runway
+      ? mapBackendRunwayToFrontend(backendFlight.arrival_runway)
+      : undefined,
     distance: backendFlight.length,
     duration: backendFlight.duration,
-    trajectory: trajectory,
-    airline: airline,
-    aircraft: aircraft,
+    trajectory: parseTrajectory(backendFlight.trajectory),
+    airline: backendFlight.airline
+      ? mapBackendAirlineToFrontend(backendFlight.airline)
+      : undefined,
+    aircraft: backendFlight.plane
+      ? mapBackendPlaneToFrontend(backendFlight.plane, startDate)
+      : undefined,
     departureTime: startDate,
     arrivalTime: endDate,
+    scheduledDeparture: parseOptionalDate(backendFlight.scheduled_departure),
+    scheduledArrival: parseOptionalDate(backendFlight.scheduled_arrival),
+    departureDelaySeconds: backendFlight.departure_delay_seconds,
+    arrivalDelaySeconds: backendFlight.arrival_delay_seconds,
     callsign: backendFlight.callsign,
+    countriesFlown: [],
   };
 }
 
-
 export function mapBackendFlightToFrontendDetailed(backendFlight: BackendFlightWithData, index?: number): Flight {
-  const flightNumber = backendFlight.number || `FLIGHT-${index || 0}`;
-  const startDate = new Date(backendFlight.start_time)
-  const endDate = new Date(backendFlight.end_time)
-
-  const originRunway = mapBackendRunwayToFrontend(backendFlight.departure_runway);
-  const destinationRunway = mapBackendRunwayToFrontend(backendFlight.arrival_runway);
-  const airline = mapBackendAirlineToFrontend(backendFlight.airline)
-  const aircraft = mapBackendPlaneToFrontend(backendFlight.plane, startDate)
-  let trajectory = parseTrajectory(backendFlight.trajectory);
-
-
+  const basic = mapBackendFlightToFrontendBasic(backendFlight, index);
   return {
-    id: backendFlight.id,
-    flightNumber,
-    origin: originRunway,
-    destination: destinationRunway,
-    distance: backendFlight.length,
-    duration: backendFlight.duration,
+    ...basic,
     altitude: backendFlight.altitude,
-    trajectory: trajectory,
-    airline: airline,
-    aircraft: aircraft,
-    departureTime: startDate,
-    arrivalTime: endDate,
-    callsign: backendFlight.callsign,
     groundSpeed: backendFlight.ground_speed_reported,
     verticalSpeed: backendFlight.vertical_speed_reported,
     track: backendFlight.track_reported,
     backendId: backendFlight.id,
-    countriesFlown: backendFlight.countries_flown.map((country) => {return {start: new Date(country.start), end: new Date(country.end), countryISOCode: country.country.iso_code_2, countryName: country.country.name}})
+    countriesFlown: (backendFlight.countries_flown || []).map((country) => ({
+      start: new Date(country.start),
+      end: new Date(country.end),
+      countryISOCode: country.country.iso_code_2,
+      countryName: country.country.name,
+    })),
   };
 }
-

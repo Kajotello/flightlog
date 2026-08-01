@@ -124,14 +124,14 @@ export default function AddFlight() {
       const distance = Math.round(R * c);
 
       const preview: Flight = {
-        id: 'preview',
+        id: 0,
         flightNumber: callsign || 'PREVIEW',
-        origin,
-        destination,
-        date: new Date().toISOString().split('T')[0],
-        distance,
+        originAirport: origin,
+        destinationAirport: destination,
+        distance: distance * 1000,
+        duration: null,
         trajectory,
-        telemetry: [],
+        countriesFlown: [],
       };
       setPreviewFlight(preview);
     } else {
@@ -145,31 +145,18 @@ export default function AddFlight() {
       return;
     }
 
-    // Check if airports have runways
-    if (!selectedDepartureAirport.runways || selectedDepartureAirport.runways.length === 0) {
-      setError('Departure airport has no runways available');
-      return;
-    }
-    if (!selectedArrivalAirport.runways || selectedArrivalAirport.runways.length === 0) {
-      setError('Arrival airport has no runways available');
-      return;
-    }
-
     setError('');
-    
-    try {
-      // Use first runway for each airport (in a real app, user would select)
-      const departureRunwayId = selectedDepartureAirport.runways[0].id;
-      const arrivalRunwayId = selectedArrivalAirport.runways[0].id;
 
-      // Generate trajectory string as LINESTRING WKT format
-      // Create a simple trajectory with multiple points for better representation
+    try {
+      // Runways are optional for airport-only flights
+      const departureRunwayId = selectedDepartureAirport.runways?.[0]?.id ?? null;
+      const arrivalRunwayId = selectedArrivalAirport.runways?.[0]?.id ?? null;
+
       const origin = mapBackendAirportToFrontend(selectedDepartureAirport);
       const destination = mapBackendAirportToFrontend(selectedArrivalAirport);
-      
-      // Generate trajectory points
+
       const trajectoryPoints: string[] = [];
-      const numPoints = 10; // Use fewer points for WKT string
+      const numPoints = 10;
       for (let i = 0; i <= numPoints; i++) {
         const t = i / numPoints;
         const lat = origin.lat + (destination.lat - origin.lat) * t;
@@ -180,12 +167,14 @@ export default function AddFlight() {
 
       await createFlight({
         callsign,
-        trajectory: trajectoryString,
-        ground_speed_reported: groundSpeed || '0',
-        vertical_speed_reported: verticalSpeed || '0',
-        track_reported: track || '0',
+        departure_airport_id: selectedDepartureAirport.id,
+        arrival_airport_id: selectedArrivalAirport.id,
         departure_runway_id: departureRunwayId,
         arrival_runway_id: arrivalRunwayId,
+        trajectory: trajectoryString,
+        ground_speed_reported: groundSpeed || null,
+        vertical_speed_reported: verticalSpeed || null,
+        track_reported: track || null,
       });
 
       navigate('/');

@@ -22,8 +22,8 @@ export default function AirportsList() {
 
   const airportsWithStats = useMemo(() => {
     return airports.map((airport) => {
-      const departures = flights.filter((f) => f.origin.code === airport.code);
-      const arrivals = flights.filter((f) => f.destination.code === airport.code);
+      const departures = flights.filter((f) => f.originAirport.IATAcode === airport.IATAcode);
+      const arrivals = flights.filter((f) => f.destinationAirport.IATAcode === airport.IATAcode);
       return {
         ...airport,
         departures: departures.length,

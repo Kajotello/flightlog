@@ -61,24 +61,24 @@ export default function RecentFlightsTable({ flights }: RecentFlightsTableProps)
                   style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/airport/${flight.origin.airport.IATAcode}`);
+                    navigate(`/airport/${flight.originAirport.IATAcode}`);
                   }}
                 >
-                  {flight.origin.airport.IATAcode}
+                  {flight.originAirport.IATAcode}
                 </span>
                 {' → '}
                 <span
                   style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/airport/${flight.destination.airport.IATAcode}`);
+                    navigate(`/airport/${flight.destinationAirport.IATAcode}`);
                   }}
                 >
-                  {flight.destination.airport.IATAcode}
+                  {flight.destinationAirport.IATAcode}
                 </span>
               </TableCell>
               <TableCell>{Math.round(flight.distance / 1000)} km</TableCell>
-              <TableCell>{flight.airline.ICAOCode || 'N/A'}</TableCell>
+              <TableCell>{flight.airline?.ICAOCode || 'N/A'}</TableCell>
             </TableRow>
           ))}
         </TableBody>

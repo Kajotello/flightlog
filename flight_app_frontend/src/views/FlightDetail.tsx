@@ -60,7 +60,7 @@ export default function FlightDetail() {
       </Box>
       
       <Typography variant="h4" gutterBottom>
-        {selectedFlight.flightNumber}: {selectedFlight.origin.airport.IATAcode} → {selectedFlight.destination.airport.IATAcode}
+        {selectedFlight.flightNumber}: {selectedFlight.originAirport.IATAcode} → {selectedFlight.destinationAirport.IATAcode}
       </Typography>
       <Typography variant="subtitle1" color="text.secondary" gutterBottom>
         {selectedFlight.departureTime?.toLocaleDateString('pl-PL')} • {selectedFlight.airline.name} {getFlagEmoji(selectedFlight.airline.registartionCountryISO2)}

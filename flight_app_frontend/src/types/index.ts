@@ -1,4 +1,5 @@
 export interface Airport {
+  id?: number;
   IATAcode: string;
   ICAOcode: string;
   lat: number;
@@ -11,24 +12,31 @@ export interface Airport {
 export interface Flight {
   id: number;
   flightNumber: string;
-  origin: Runway;
-  destination: Runway;
-  distance: number;
-  duration: number;
-  trajectory: string
-  aircraft: Plane;
-  airline: Airline;
+  originAirport: Airport;
+  destinationAirport: Airport;
+  origin?: Runway;
+  destination?: Runway;
+  distance: number | null;
+  duration: number | null;
+  trajectory: any;
+  aircraft?: Plane;
+  airline?: Airline;
 
-  departureTime?: Date;
-  arrivalTime?: Date;
+  departureTime?: Date | null;
+  arrivalTime?: Date | null;
+  scheduledDeparture?: Date | null;
+  scheduledArrival?: Date | null;
+  departureDelaySeconds?: number | null;
+  arrivalDelaySeconds?: number | null;
 
   // Backend fields
   callsign?: string;
-  groundSpeed?: string;
-  verticalSpeed?: string;
-  track?: string;
-  altitude?: string;
-  countriesFlown: [RegionData]
+  groundSpeed?: string | null;
+  verticalSpeed?: string | null;
+  track?: string | null;
+  altitude?: string | null;
+  countriesFlown?: RegionData[];
+  backendId?: number;
 }
 
 export interface RegionData {
@@ -39,7 +47,7 @@ export interface RegionData {
 }
 
 export interface Plane {
-  id:  number;
+  id: number;
   registartion: string;
   registartionCountryName: string;
   registartionCountryISO2: string;
@@ -74,10 +82,8 @@ export interface Runway {
   heDisplacedThreshold: number | null;
 }
 
-
 export interface User {
   id: string;
   email: string;
   name: string;
 }
-
