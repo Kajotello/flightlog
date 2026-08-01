@@ -51,7 +51,9 @@ def get_airport_search(serach_term: str, db: Session = Depends(get_db)):
         .where(
             or_(
                 models.Airport.name.ilike(pattern),
-                models.Airport.keywords.ilike(pattern)
+                models.Airport.keywords.ilike(pattern),
+                models.Airport.iata_code.ilike(pattern),
+                models.Airport.icao_code.ilike(pattern),
             )
         )
         .options(selectinload(models.Airport.runways))

@@ -99,6 +99,45 @@ class CountryWithGeometry(Country):
     area_simplified: Optional[GeoJSON]
 
 
+class CountryGeneralStats(BaseModel):
+    departures: int
+    arrivals: int
+    overflights: int
+
+
+class CountryAirportStatItem(BaseModel):
+    id: int
+    name: str
+    iata_code: str
+    icao_code: str
+    coordinates: Optional[GeoPoint]
+    departed_flights_count: int
+    arrived_flights_count: int
+
+
+class CountryAirportStats(BaseModel):
+    visited: List[CountryAirportStatItem]
+    unvisited: List[CountryAirportStatItem]
+
+
+class CountryFirStatItem(BaseModel):
+    id: int
+    name: str
+    icao_code: str
+    lower_boundary: int
+    upper_boundary: int
+    flights_count: int
+
+
+class CountryFirStats(BaseModel):
+    visited: List[CountryFirStatItem]
+    unvisited: List[CountryFirStatItem]
+
+
+class CountryHoursStats(BaseModel):
+    hours_flown: float
+
+
 class AircraftManufacturer(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -130,6 +169,19 @@ class Airline(BaseModel):
     icao_code: str | None
 
     country: Country
+
+
+class PlaneTypeWithCount(PlaneType):
+    flight_count: int
+
+
+class AirlineWithCount(Airline):
+    flight_count: int
+
+
+class CountryMostCommonStats(BaseModel):
+    aircraft: PlaneTypeWithCount | None = None
+    airline: AirlineWithCount | None = None
 
 
 class Runway(BaseModel):
@@ -177,6 +229,23 @@ class Plane(BaseModel):
     introduction_date: date | None
     plane_type: PlaneType
     registration_country: Country | None = None
+
+
+class CountryFlightTrajectory(BaseModel):
+    flight_id: int
+    callsign: str
+    number: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    departure_airport: AirportBase
+    arrival_airport: AirportBase
+    airline: Airline
+    plane: Plane | None = None
+    trajectory: str
+
+
+class CountryTrajectoriesStats(BaseModel):
+    flights: List[CountryFlightTrajectory]
 
 
 class Flight(BaseModel):
