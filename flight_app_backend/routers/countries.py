@@ -1,13 +1,26 @@
-from typing import List
+from typing import List, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, selectinload, aliased
 from sqlalchemy import select, or_, func, text
 
 import models, schemas
 from deps import get_db
+from services import country_stats
 
 router = APIRouter(prefix="/country", tags=["countries"])
+
+
+CountryTopMetric = Literal[
+    "arrivals",
+    "departures",
+    "overflights",
+    "total_traffic",
+    "total_with_overflights",
+    "visited_airports",
+    "visited_airports_pct",
+    "hours_flown",
+]
 
 
 def _get_country_by_iso(db: Session, iso_code: str) -> models.Country:
@@ -44,6 +57,25 @@ def search_countries(search_term: str, db: Session = Depends(get_db)):
         .order_by(models.Country.name)
     )
     return result.scalars().all()
+
+
+@router.get("/stats/top", response_model=schemas.TopNList)
+def country_stats_top(
+    n: int = Query(..., ge=1),
+    metric: CountryTopMetric = Query(...),
+    db: Session = Depends(get_db),
+):
+    items = country_stats.top_countries(db, n=n, metric=metric)
+    return schemas.TopNList(
+        metric=metric,
+        n=n,
+        items=[schemas.TopNItem(**item) for item in items],
+    )
+
+
+@router.get("/stats/overview", response_model=List[schemas.Country])
+def country_stats_overview(db: Session = Depends(get_db)):
+    return country_stats.visited_countries(db)
 
 
 @router.get("/{iso_code}/stats/general", response_model=schemas.CountryGeneralStats)

@@ -138,6 +138,44 @@ class CountryHoursStats(BaseModel):
     hours_flown: float
 
 
+class FlightActivitySummary(BaseModel):
+    flights_count: int
+    total_distance_m: float
+    total_duration_seconds: float
+
+
+class SubtypeStatsItem(BaseModel):
+    id: int | None = None
+    key: str
+    name: str
+    flights_count: int
+    total_distance_m: float
+    total_duration_seconds: float
+
+
+class SubtypeStatsList(BaseModel):
+    items: List[SubtypeStatsItem]
+
+
+class TopNItem(BaseModel):
+    id: int | None = None
+    key: str
+    name: str
+    value: float
+    iso_code_2: str | None = None
+    iso_code_3: str | None = None
+
+
+class TopNList(BaseModel):
+    metric: str
+    n: int
+    items: List[TopNItem]
+
+
+class NamedGroup(BaseModel):
+    name: str
+
+
 class AircraftManufacturer(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
