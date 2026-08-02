@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Sequence
@@ -29,7 +30,7 @@ class SubtypeBucket:
     flight_ids: list[int]
 
 
-def _latlon(airport: models.Airport | None) -> tuple[float, float] | None:
+def latlon(airport: models.Airport | None) -> tuple[float, float] | None:
     if airport is None or airport.coordinates is None:
         return None
     try:
@@ -39,12 +40,37 @@ def _latlon(airport: models.Airport | None) -> tuple[float, float] | None:
         return None
 
 
-def _great_circle_m(dep: models.Airport | None, arr: models.Airport | None) -> float:
-    a = _latlon(dep)
-    b = _latlon(arr)
+# Backwards-compatible alias
+_latlon = latlon
+
+
+def great_circle_m(dep: models.Airport | None, arr: models.Airport | None) -> float:
+    a = latlon(dep)
+    b = latlon(arr)
     if a is None or b is None:
         return 0.0
     return float(great_circle(a, b).meters)
+
+
+_great_circle_m = great_circle_m
+
+
+def azimuth_deg(
+    origin: models.Airport | None, destination: models.Airport | None
+) -> float | None:
+    """Initial great-circle bearing from origin to destination, degrees 0–360."""
+    a = latlon(origin)
+    b = latlon(destination)
+    if a is None or b is None:
+        return None
+    lat1, lon1 = a
+    lat2, lon2 = b
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    dlon = math.radians(lon2 - lon1)
+    y = math.sin(dlon) * math.cos(phi2)
+    x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dlon)
+    return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
 
 
 def compute_activity_totals(db: Session, flight_ids: Sequence[int]) -> ActivityTotals:

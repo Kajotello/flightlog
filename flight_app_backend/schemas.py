@@ -1,4 +1,4 @@
-from typing import List, Optional, Annotated, Any
+from typing import List, Optional, Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, BeforeValidator, field_validator
 from datetime import datetime, timedelta
 from geoalchemy2.shape import to_shape
@@ -217,6 +217,10 @@ class AirlineWithCount(Airline):
     flight_count: int
 
 
+class CountryWithCount(Country):
+    flight_count: int
+
+
 class CountryMostCommonStats(BaseModel):
     aircraft: PlaneTypeWithCount | None = None
     airline: AirlineWithCount | None = None
@@ -251,6 +255,70 @@ class AirportBase(BaseModel):
     icao_code: str
     iata_code: str
     municipality: str | None = None
+
+
+class AirportGeneralStats(BaseModel):
+    departures: int
+    arrivals: int
+    destination_airports: int
+    destination_countries: int
+    departing_airlines: int
+    aircraft: int
+    aircraft_types: int
+
+
+class AirportRunwayStatItem(Runway):
+    takeoff_count: int
+    landing_count: int
+    usage: Literal["takeoff", "landing", "both", "unused"]
+
+
+class AirportRunwayStats(BaseModel):
+    runways: List[AirportRunwayStatItem]
+
+
+class AirportDestinationItem(BaseModel):
+    airport: AirportBase
+    azimuth_deg: float
+    distance_m: float
+
+
+class AirportDestinationStats(BaseModel):
+    destinations: List[AirportDestinationItem]
+
+
+class AirportMostCommonStats(BaseModel):
+    airlines: List[AirlineWithCount]
+    countries: List[CountryWithCount]
+    aircraft_types: List[PlaneTypeWithCount]
+
+
+class AirportFlightMonthBucket(BaseModel):
+    month: int
+    count: int
+
+
+class AirportFlightMonthStats(BaseModel):
+    buckets: List[AirportFlightMonthBucket]
+
+
+class AirportFlightHourBucket(BaseModel):
+    hour: int
+    count: int
+
+
+class AirportFlightHourStats(BaseModel):
+    buckets: List[AirportFlightHourBucket]
+
+
+class AirportFlightDayHourBucket(BaseModel):
+    day_of_year: int
+    hour: int
+    count: int
+
+
+class AirportFlightDayHourStats(BaseModel):
+    buckets: List[AirportFlightDayHourBucket]
 
 
 class RunwayWithAirport(Runway):
