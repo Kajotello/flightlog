@@ -378,6 +378,13 @@ class Flight(BaseModel):
     airline: Airline
 
 
+class FlightSearchPage(BaseModel):
+    items: List[Flight]
+    total: int
+    page: int
+    page_size: int
+
+
 class RegionData(BaseModel):
     start: datetime
     end: datetime

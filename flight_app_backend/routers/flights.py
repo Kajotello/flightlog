@@ -1,12 +1,14 @@
-from typing import List
+from typing import List, Optional
+from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import text, select, func
 
 import models, schemas
 from deps import get_db
 from services.flight_airspace import recompute_flight_airspace
+from services import flight_search
 
 router = APIRouter(prefix="/flights", tags=["flights"])
 
@@ -64,6 +66,53 @@ def get_flight(db: Session = Depends(get_db)):
 
     flights.sort(key=lambda f: f.id)
     return flights
+
+
+@router.get("/search", response_model=schemas.FlightSearchPage)
+def search_flights(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    departure_airport_id: Optional[int] = Query(None),
+    arrival_airport_id: Optional[int] = Query(None),
+    departure_country_iso: Optional[str] = Query(None, min_length=2, max_length=2),
+    arrival_country_iso: Optional[str] = Query(None, min_length=2, max_length=2),
+    airline_id: Optional[int] = Query(None),
+    plane_id: Optional[int] = Query(None),
+    plane_type_id: Optional[int] = Query(None),
+    manufacturer_id: Optional[int] = Query(None),
+    aircraft_type: Optional[str] = Query(None),
+    aircraft_family: Optional[str] = Query(None),
+    callsign: Optional[str] = Query(None),
+    number: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    items, total = flight_search.search_flights(
+        db,
+        page=page,
+        page_size=page_size,
+        date_from=date_from,
+        date_to=date_to,
+        departure_airport_id=departure_airport_id,
+        arrival_airport_id=arrival_airport_id,
+        departure_country_iso=departure_country_iso,
+        arrival_country_iso=arrival_country_iso,
+        airline_id=airline_id,
+        plane_id=plane_id,
+        plane_type_id=plane_type_id,
+        manufacturer_id=manufacturer_id,
+        aircraft_type=aircraft_type,
+        aircraft_family=aircraft_family,
+        callsign=callsign,
+        number=number,
+    )
+    return schemas.FlightSearchPage(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.get("/id/{flight_id}", response_model=schemas.FlightWithData)
