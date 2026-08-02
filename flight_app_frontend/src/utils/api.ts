@@ -37,7 +37,16 @@ export interface BackendFlightWithData extends BackendFlightBasic {
   vertical_speed_reported: string | null;
   track_reported: string | null;
   countries_flown: {start: string, end: string, country: BackendCountry}[];
+  firs_flown: {start: string, end: string, fir: BackendFir}[];
   altitude: string | null;
+}
+
+export interface BackendFir {
+  id: number;
+  name: string;
+  icao_code: string;
+  lower_boundary: number;
+  upper_boundary: number;
 }
 
 export interface BackendAirline {
@@ -125,11 +134,11 @@ export interface FlightCreateRequest {
   callsign: string;
   departure_airport_id: number;
   arrival_airport_id: number;
+  airline_id: number;
   number?: string | null;
   departure_runway_id?: number | null;
   arrival_runway_id?: number | null;
   plane_id?: number | null;
-  airline_id?: number | null;
   trajectory?: string | null;
   ground_speed_reported?: string | null;
   vertical_speed_reported?: string | null;
@@ -208,6 +217,25 @@ export async function searchAirports(searchTerm: string): Promise<BackendAirport
   const response = await fetch(`${API_BASE_URL}/airports/serach/${encodeURIComponent(searchTerm)}`);
   if (!response.ok) {
     throw new Error(`Failed to search airports: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export async function searchAirlines(searchTerm: string): Promise<BackendAirline[]> {
+  const response = await fetch(`${API_BASE_URL}/airlines/search/${encodeURIComponent(searchTerm)}`);
+  if (!response.ok) {
+    throw new Error(`Failed to search airlines: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+export async function fetchPlaneByRegistration(registration: string): Promise<BackendPlane> {
+  const response = await fetch(
+    `${API_BASE_URL}/aircrafts/registration/${encodeURIComponent(registration.trim())}`
+  );
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ detail: response.statusText }));
+    throw new Error(error.detail || `Failed to fetch aircraft: ${response.statusText}`);
   }
   return response.json();
 }

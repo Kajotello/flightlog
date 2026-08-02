@@ -20,6 +20,7 @@ import {
 import { Search } from '@mui/icons-material';
 import { useFlightStore } from '../store/flightStore';
 import Breadcrumbs from '../components/layout/Breadcrumbs';
+import { getFlightDistanceKm } from '../utils/flightDistance';
 
 export default function FlightsList() {
   const navigate = useNavigate();
@@ -146,7 +147,10 @@ export default function FlightsList() {
                       {flight.destinationAirport.city} ({flight.destinationAirport.IATAcode})
                     </TableCell>
                     <TableCell>
-                      {flight.distance != null ? `${Math.round(flight.distance / 1000)} km` : 'N/A'}
+                      {(() => {
+                        const km = getFlightDistanceKm(flight);
+                        return km != null ? `${Math.round(km)} km` : 'N/A';
+                      })()}
                     </TableCell>
                     <TableCell>{flight.airline?.name || 'N/A'}</TableCell>
                     <TableCell>{flight.aircraft?.typeName || 'N/A'}</TableCell>

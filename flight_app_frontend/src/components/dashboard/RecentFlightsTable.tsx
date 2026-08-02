@@ -11,14 +11,21 @@ import {
   Chip,
 } from '@mui/material';
 import type { Flight } from '../../types';
+import { getFlightDistanceKm } from '../../utils/flightDistance';
 
 interface RecentFlightsTableProps {
   flights: Flight[];
 }
 
-export default function RecentFlightsTable({ flights }: RecentFlightsTableProps) {
+function RecentFlightsTable({ flights }: RecentFlightsTableProps) {
   const navigate = useNavigate();
-  const recentFlights = flights.sort((a, b) => b.arrivalTime.getTime() - a.arrivalTime.getTime()).slice(0, 5);
+  const recentFlights = [...flights]
+    .sort((a, b) => {
+      const aTime = a.arrivalTime?.getTime() ?? a.departureTime?.getTime() ?? 0;
+      const bTime = b.arrivalTime?.getTime() ?? b.departureTime?.getTime() ?? 0;
+      return bTime - aTime;
+    })
+    .slice(0, 5);
 
   if (recentFlights.length === 0) {
     return (
@@ -43,47 +50,53 @@ export default function RecentFlightsTable({ flights }: RecentFlightsTableProps)
           </TableRow>
         </TableHead>
         <TableBody>
-          {recentFlights.map((flight) => (
-            <TableRow
-              key={flight.id}
-              hover
-              sx={{ cursor: 'pointer' }}
-              onClick={() => navigate(`/flight/${flight.id}`)}
-            >
-              <TableCell>
-                {flight.departureTime.toLocaleDateString('pl-PL')}
-              </TableCell>
-              <TableCell>
-                <Chip label={flight.flightNumber} size="small" />
-              </TableCell>
-              <TableCell>
-                <span
-                  style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/airport/${flight.originAirport.IATAcode}`);
-                  }}
-                >
-                  {flight.originAirport.IATAcode}
-                </span>
-                {' → '}
-                <span
-                  style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/airport/${flight.destinationAirport.IATAcode}`);
-                  }}
-                >
-                  {flight.destinationAirport.IATAcode}
-                </span>
-              </TableCell>
-              <TableCell>{Math.round(flight.distance / 1000)} km</TableCell>
-              <TableCell>{flight.airline?.ICAOCode || 'N/A'}</TableCell>
-            </TableRow>
-          ))}
+          {recentFlights.map((flight) => {
+            const distanceKm = getFlightDistanceKm(flight);
+            return (
+              <TableRow
+                key={flight.id}
+                hover
+                sx={{ cursor: 'pointer' }}
+                onClick={() => navigate(`/flight/${flight.id}`)}
+              >
+                <TableCell>
+                  {flight.departureTime?.toLocaleDateString('pl-PL') ?? '—'}
+                </TableCell>
+                <TableCell>
+                  <Chip label={flight.flightNumber} size="small" />
+                </TableCell>
+                <TableCell>
+                  <span
+                    style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/airport/${flight.originAirport.IATAcode}`);
+                    }}
+                  >
+                    {flight.originAirport.IATAcode}
+                  </span>
+                  {' → '}
+                  <span
+                    style={{ cursor: 'pointer', color: '#1976d2', textDecoration: 'underline' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/airport/${flight.destinationAirport.IATAcode}`);
+                    }}
+                  >
+                    {flight.destinationAirport.IATAcode}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  {distanceKm != null ? `${Math.round(distanceKm)} km` : '—'}
+                </TableCell>
+                <TableCell>{flight.airline?.ICAOCode || 'N/A'}</TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </TableContainer>
   );
 }
 
+export default RecentFlightsTable;

@@ -36,6 +36,7 @@ export interface Flight {
   track?: string | null;
   altitude?: string | null;
   countriesFlown?: RegionData[];
+  firsFlown?: FirRegionData[];
   backendId?: number;
 }
 
@@ -44,6 +45,13 @@ export interface RegionData {
   end: Date;
   countryName: string;
   countryISOCode: string;
+}
+
+export interface FirRegionData {
+  start: Date;
+  end: Date;
+  firName: string;
+  firIcaoCode: string;
 }
 
 export interface Plane {

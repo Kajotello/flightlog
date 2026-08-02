@@ -144,5 +144,11 @@ export function mapBackendFlightToFrontendDetailed(backendFlight: BackendFlightW
       countryISOCode: country.country.iso_code_2,
       countryName: country.country.name,
     })),
+    firsFlown: (backendFlight.firs_flown || []).map((segment) => ({
+      start: new Date(segment.start),
+      end: new Date(segment.end),
+      firName: segment.fir.name,
+      firIcaoCode: segment.fir.icao_code,
+    })),
   };
 }

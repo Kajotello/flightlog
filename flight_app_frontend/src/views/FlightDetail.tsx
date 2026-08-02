@@ -18,17 +18,22 @@ export default function FlightDetail() {
   const selectedFlight = useFlightStore((state) => state.selectedFlight);
   const [selectedTimeIndex, setSelectedTimeIndex] = useState<number | undefined>();
 
+  const flightId = id ? Number.parseInt(id, 10) : NaN;
+
   useEffect(() => {
-      fetchFlightDetailsFromAPI(parseInt(id));
-  }, [id, fetchFlightDetailsFromAPI]);
+    if (!Number.isFinite(flightId)) return;
+    void fetchFlightDetailsFromAPI(flightId);
+  }, [flightId, fetchFlightDetailsFromAPI]);
 
-  // useEffect(() => {
-  //   if (!isLoading && (selectedFlight === undefined || selectedFlight === null)) {
-  //     navigate('/flights');
-  //   }
-  // }, [flight, flights.length, isLoading, navigate]);
+  if (!Number.isFinite(flightId)) {
+    return (
+      <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
+        <Alert severity="error">Invalid flight id</Alert>
+      </Container>
+    );
+  }
 
-  if (isLoading) {
+  if (isLoading || (!selectedFlight && !error)) {
     return (
       <Container maxWidth="xl" sx={{ mt: 4, mb: 4, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
         <CircularProgress />
@@ -36,7 +41,7 @@ export default function FlightDetail() {
     );
   }
 
-  if (!selectedFlight) {
+  if (!selectedFlight || selectedFlight.id !== flightId) {
     return (
       <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
         {error && (
@@ -49,7 +54,17 @@ export default function FlightDetail() {
     );
   }
 
-  console.log(selectedFlight)
+  const airlineLabel = selectedFlight.airline?.name;
+  const airlineFlag = selectedFlight.airline?.registartionCountryISO2
+    ? getFlagEmoji(selectedFlight.airline.registartionCountryISO2)
+    : '';
+  const dateLabel = selectedFlight.departureTime?.toLocaleDateString('pl-PL');
+  const subtitleParts = [
+    dateLabel,
+    airlineLabel ? `${airlineLabel}${airlineFlag ? ` ${airlineFlag}` : ''}` : null,
+    selectedFlight.callsign ? `Callsign ${selectedFlight.callsign}` : null,
+  ].filter(Boolean);
+
   return (
     <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -58,16 +73,23 @@ export default function FlightDetail() {
         </IconButton>
         <Breadcrumbs />
       </Box>
-      
+
       <Typography variant="h4" gutterBottom>
         {selectedFlight.flightNumber}: {selectedFlight.originAirport.IATAcode} → {selectedFlight.destinationAirport.IATAcode}
       </Typography>
-      <Typography variant="subtitle1" color="text.secondary" gutterBottom>
-        {selectedFlight.departureTime?.toLocaleDateString('pl-PL')} • {selectedFlight.airline.name} {getFlagEmoji(selectedFlight.airline.registartionCountryISO2)}
-      </Typography>
+      {subtitleParts.length > 0 && (
+        <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+          {subtitleParts.join(' • ')}
+        </Typography>
+      )}
+
+      {error && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
 
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 3, mt: 2 }}>
-        {/* Map */}
         <Box sx={{ flex: { xs: '1', md: '2' } }}>
           <Paper sx={{ p: 2, mb: 3 }}>
             <Box sx={{ height: '500px' }}>
@@ -80,13 +102,11 @@ export default function FlightDetail() {
           </Paper>
         </Box>
 
-        {/* Environmental Impact */}
         <Box sx={{ flex: { xs: '1', md: '1' } }}>
           <StatisticCards flight={selectedFlight} />
         </Box>
       </Box>
 
-      {/* Telemetry Chart */}
       <Box sx={{ mt: 3 }}>
         <TelemetryChart
           flight={selectedFlight}
@@ -97,4 +117,3 @@ export default function FlightDetail() {
     </Container>
   );
 }
-

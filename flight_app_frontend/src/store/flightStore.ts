@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Flight, User } from '../types';
-import { fetchFlights, createFlight as createFlightAPI, type FlightCreateRequest, fetchAirportById, fetchFlightById } from '../utils/api';
+import { fetchFlights, createFlight as createFlightAPI, type FlightCreateRequest, fetchFlightById } from '../utils/api';
 import { mapBackendFlightToFrontendBasic, mapBackendFlightToFrontendDetailed } from '../utils/flightMapper';
 
 interface FlightStore {
@@ -76,18 +76,18 @@ export const useFlightStore = create<FlightStore>((set, get) => ({
   },
 
   fetchFlightById: async (id: number) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, selectedFlight: null });
     try {
       const backendFlight = await fetchFlightById(id);
       const frontendFlight = mapBackendFlightToFrontendDetailed(backendFlight, 0);
-      set({ selectedFlight: frontendFlight, isLoading: false });
+      set({ selectedFlight: frontendFlight, isLoading: false, error: null });
     } catch (error) {
-      console.error('Failed to fetch flights:', error);
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to fetch flights',
-        isLoading: false 
+      console.error('Failed to fetch flight:', error);
+      set({
+        selectedFlight: null,
+        error: error instanceof Error ? error.message : 'Failed to fetch flight',
+        isLoading: false,
       });
-      // Fallback to empty array or keep existing flights
     }
   },
   
